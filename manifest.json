@@ -1,0 +1,15 @@
+{
+  "name": "Nefes — İkili Sigara Takipçisi",
+  "short_name": "Nefes",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='40' fill='%2310b981'/><text x='96' y='128' font-size='108' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='%2309090b'>N</text></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,0 +1,1836 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Nefes" />
+  <meta name="theme-color" content="#09090b" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Nefes — İkili Sigara Bırakma Takipçisi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-database-compat.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #09090b;
+      color: #f4f4f5;
+    }
+    .breath-circle {
+      transition: transform 1s ease-in-out, background-color 0.6s ease, border-color 0.6s ease;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #18181b; }
+    ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen antialiased bg-zinc-950 text-zinc-100 selection:bg-emerald-500/30 selection:text-emerald-200">
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Minimalist Header -->
+  <header class="border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-zinc-950 flex items-center justify-center shrink-0 shadow-lg shadow-emerald-500/20">
+          <i data-lucide="wind" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white truncate">Nefes</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-800 text-zinc-400 border border-zinc-700">4 Aralık</span>
+          </div>
+          <p class="text-[11px] text-zinc-400 truncate">İkili Sigara Bırakma Takipçisi</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="btnRoomModal" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium bg-zinc-900 text-zinc-200 hover:bg-zinc-800 border border-zinc-800 transition cursor-pointer">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span class="hidden xs:inline">Oda:</span>
+          <strong id="headerRoomCode" class="font-mono text-emerald-400">NEFES1</strong>
+        </button>
+        <button id="btnNotifModal" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium bg-zinc-900 text-zinc-200 hover:bg-zinc-800 border border-zinc-800 transition cursor-pointer" title="Bildirimler">
+          <i data-lucide="bell" class="w-4 h-4 text-amber-400"></i>
+          <span class="hidden md:inline">Bildirimler</span>
+        </button>
+        <button id="btnBreathModal" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium bg-zinc-900 text-zinc-200 hover:bg-zinc-800 border border-zinc-800 transition cursor-pointer" title="Nefes Egzersizi">
+          <i data-lucide="heart-pulse" class="w-4 h-4 text-sky-400"></i>
+          <span class="hidden md:inline">Nefes</span>
+        </button>
+        <button id="btnSettingsModal" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium bg-zinc-900 text-zinc-200 hover:bg-zinc-800 border border-zinc-800 transition cursor-pointer" title="Ayarlar">
+          <i data-lucide="settings" class="w-4 h-4 text-zinc-400"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Subtle Status + View Switcher Bar -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="bg-zinc-900/60 border border-zinc-800/80 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3 text-xs text-zinc-400 flex-1">
+        <div class="flex items-center gap-2 min-w-0">
+          <i data-lucide="radio" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+          <span id="syncBannerText" class="truncate">Bağlanıyor...</span>
+        </div>
+        <span id="todayDateLabel" class="text-zinc-300 font-medium shrink-0"></span>
+      </div>
+
+      <!-- Segmented Tabs -->
+      <div class="inline-flex rounded-2xl bg-zinc-900 p-1 border border-zinc-800 self-start sm:self-auto shrink-0">
+        <button id="tabHome" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer bg-white text-zinc-950 shadow-xs">
+          <i data-lucide="home" class="w-3.5 h-3.5"></i>
+          <span>Ana Ekran</span>
+        </button>
+        <button id="tabDetails" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer text-zinc-400 hover:text-zinc-200">
+          <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>
+          <span>Detaylar &amp; Analiz</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- VIEW 1: CLEAN HOME SCREEN -->
+    <div id="viewHome" class="space-y-5">
+      <!-- Two-Player Live Cards -->
+      <section id="playersGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5"></section>
+
+      <!-- Subtle Link to Details -->
+      <button id="btnGoDetails" type="button" class="w-full bg-zinc-900/50 hover:bg-zinc-900 border border-zinc-800/80 rounded-2xl px-5 py-3.5 flex items-center justify-between text-xs sm:text-sm text-zinc-300 transition cursor-pointer">
+        <span class="flex items-center gap-2.5">
+          <i data-lucide="sparkles" class="w-4 h-4 text-emerald-400"></i>
+          <span>İyileşme çizelgesi, grafikler, yoğun saatler ve tetikleyici analizini gör</span>
+        </span>
+        <i data-lucide="arrow-right" class="w-4 h-4 text-zinc-400"></i>
+      </button>
+    </div>
+
+    <!-- VIEW 2: DETAILS & ANALYTICS -->
+    <div id="viewDetails" class="hidden space-y-6">
+      <!-- Summary KPIs -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-zinc-900/70 rounded-2xl border border-zinc-800/80 p-4">
+          <div class="flex items-center justify-between text-zinc-400 text-xs font-medium mb-1.5">
+            <span>Bugün Toplam</span>
+            <i data-lucide="flame" class="w-4 h-4 text-amber-400"></i>
+          </div>
+          <div id="kpiTotalToday" class="text-2xl font-bold text-white tracking-tight">0</div>
+          <p id="kpiTotalTarget" class="text-[11px] text-zinc-500 mt-1">Ortak hak: 30</p>
+        </div>
+
+        <div class="bg-zinc-900/70 rounded-2xl border border-zinc-800/80 p-4">
+          <div class="flex items-center justify-between text-zinc-400 text-xs font-medium mb-1.5">
+            <span>İçilmeyen Sigara</span>
+            <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+          </div>
+          <div id="kpiAvoided" class="text-2xl font-bold text-emerald-400 tracking-tight">0 dal</div>
+          <p class="text-[11px] text-zinc-500 mt-1">4 Aralık'tan itibaren</p>
+        </div>
+
+        <div class="bg-zinc-900/70 rounded-2xl border border-zinc-800/80 p-4">
+          <div class="flex items-center justify-between text-zinc-400 text-xs font-medium mb-1.5">
+            <span>Toplam Tasarruf</span>
+            <i data-lucide="wallet" class="w-4 h-4 text-teal-400"></i>
+          </div>
+          <div id="kpiSavedMoney" class="text-2xl font-bold text-white tracking-tight">₺0</div>
+          <p id="kpiStickPrice" class="text-[11px] text-zinc-500 mt-1">Dal başı: ₺4.00</p>
+        </div>
+
+        <div class="bg-zinc-900/70 rounded-2xl border border-zinc-800/80 p-4">
+          <div class="flex items-center justify-between text-zinc-400 text-xs font-medium mb-1.5">
+            <span>Toplam İrade Puanı</span>
+            <i data-lucide="award" class="w-4 h-4 text-violet-400"></i>
+          </div>
+          <div id="kpiWillpower" class="text-2xl font-bold text-violet-400 tracking-tight">0 puan</div>
+          <p id="kpiBestLeader" class="text-[11px] text-zinc-500 mt-1">Sen: 0 • Arkadaşın: 0</p>
+        </div>
+      </section>
+
+      <!-- Body Recovery Timeline -->
+      <section class="bg-zinc-900/70 rounded-2xl border border-zinc-800/80 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-sm font-semibold text-white">Vücut İyileşme Çizelgesi</h2>
+            <p class="text-xs text-zinc-500">Son sigaradan bu yana geçen süreye göre canlı iyileşme durumu</p>
+          </div>
+          <div class="inline-flex rounded-xl bg-zinc-950 p-1 border border-zinc-800">
+            <button id="btnRecP1" type="button" class="px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-emerald-500/20 text-emerald-300">Sen</button>
+            <button id="btnRecP2" type="button" class="px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer text-zinc-400 hover:text-zinc-200">Arkadaşın</button>
+          </div>
+        </div>
+        <div id="recoveryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </section>
+
+      <!-- Chart + Live Activity Feed -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
+        <div class="lg:col-span-2 bg-zinc-900/70 rounded-2xl border border-zinc-800/80 p-5 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-sm font-semibold text-white">Günlük Tüketim (4 Aralık'tan İtibaren)</h2>
+              <p class="text-xs text-zinc-500">Her gece TSİ 00:00'da yeni güne geçilir</p>
+            </div>
+            <div class="flex items-center gap-3">
+              <button id="btnEditHistory" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition cursor-pointer">
+                <i data-lucide="calendar-cog" class="w-3.5 h-3.5 text-emerald-400"></i>
+                <span>Geçmişi Düzenle</span>
+              </button>
+              <div class="hidden sm:flex items-center gap-3 text-xs font-medium">
+                <span class="inline-flex items-center gap-1.5 text-zinc-300">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                  <span id="legendP1">Sen</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5 text-zinc-300">
+                  <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+                  <span id="legendP2">Arkadaşın</span>
+                </span>
+              </div>
+            </div>
+          </div>
+          <div class="relative h-64 w-full">
+            <canvas id="weeklyChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Live Activity Feed -->
+        <div class="bg-zinc-900/70 rounded-2xl border border-zinc-800/80 p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-sm font-semibold text-white">Anlık Akış</h2>
+              <p class="text-xs text-zinc-500">Canlı kayıt ve irade puanları</p>
+            </div>
+            <button id="btnClearFeed" type="button" class="text-xs font-medium text-zinc-500 hover:text-zinc-300 transition cursor-pointer">
+              Temizle
+            </button>
+          </div>
+          <div id="activityFeed" class="space-y-2 overflow-y-auto max-h-64 pr-1"></div>
+        </div>
+      </section>
+
+      <!-- Peak Hours + Per-Person Triggers -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
+        <div class="lg:col-span-2 bg-zinc-900/70 rounded-2xl border border-zinc-800/80 p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-sm font-semibold text-white">En Çok Sigara İçilen Saatler</h2>
+              <p class="text-xs text-zinc-500">TSİ saat dilimlerine göre yoğunluk</p>
+            </div>
+            <span id="peakHourBadge" class="px-2.5 py-1 rounded-full text-xs font-medium bg-zinc-800 text-zinc-400 border border-zinc-700">
+              Henüz veri yok
+            </span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-zinc-800 text-zinc-400 text-xs">
+                  <th class="py-2.5 pr-4 font-medium">Saat (TSİ)</th>
+                  <th id="thP1" class="py-2.5 px-3 font-medium">Sen</th>
+                  <th id="thP2" class="py-2.5 px-3 font-medium">Arkadaşın</th>
+                  <th class="py-2.5 px-3 font-medium">Toplam</th>
+                  <th class="py-2.5 pl-3 font-medium w-1/3">Yoğunluk</th>
+                </tr>
+              </thead>
+              <tbody id="peakHoursBody" class="divide-y divide-zinc-800/60"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Per-Person Trigger Breakdown -->
+        <div class="bg-zinc-900/70 rounded-2xl border border-zinc-800/80 p-5 flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-sm font-semibold text-white">Tetikleyici Analizi</h2>
+              <p class="text-xs text-zinc-500">Kişi bazlı içme nedenleri</p>
+            </div>
+          </div>
+          <div class="inline-flex rounded-xl bg-zinc-950 p-1 border border-zinc-800 mb-4 self-start">
+            <button id="btnTrigP1" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-emerald-500/20 text-emerald-300">Sen</button>
+            <button id="btnTrigP2" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer text-zinc-400 hover:text-zinc-200">Arkadaşın</button>
+            <button id="btnTrigAll" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer text-zinc-400 hover:text-zinc-200">Tümü</button>
+          </div>
+          <div id="triggersList" class="space-y-2.5 flex-1"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Trigger Selection Modal -->
+  <div id="triggerModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-zinc-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-zinc-800 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">Neden Sigara İçildi?</h3>
+          <p id="triggerModalSubtitle" class="text-xs text-zinc-400">Tetikleyici seçerek +1 kaydet</p>
+        </div>
+        <button id="btnCloseTrigger" type="button" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="triggerOptionsGrid" class="grid grid-cols-2 gap-2"></div>
+
+      <div class="pt-2 border-t border-zinc-800 flex justify-end">
+        <button id="btnTriggerSkip" type="button" class="px-4 py-2 rounded-xl text-xs font-medium text-zinc-400 hover:bg-zinc-800 cursor-pointer">
+          Sebep Seçmeden +1 Ekle
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Past History Edit Modal -->
+  <div id="historyModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-zinc-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-zinc-800 space-y-4 max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">Geçmiş Günleri Düzenle</h3>
+          <p class="text-xs text-zinc-400">4 Aralık'tan itibaren eksik kalan günleri güncelleyin</p>
+        </div>
+        <button id="btnCloseHistory" type="button" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="historyRowsContainer" class="space-y-2.5 overflow-y-auto pr-1 flex-1"></div>
+
+      <div class="flex items-center justify-end gap-2 pt-3 border-t border-zinc-800">
+        <button id="btnCancelHistory" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-zinc-400 hover:bg-zinc-800 cursor-pointer">İptal</button>
+        <button id="btnSaveHistory" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">Değişiklikleri Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Room & Firebase Modal -->
+  <div id="roomModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="bg-zinc-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-zinc-800 space-y-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">Ortak Oda &amp; Bulut Senkronizasyonu</h3>
+          <p class="text-xs text-zinc-400">Aynı oda kodunu giren iki cihaz verileri anlık paylaşır.</p>
+        </div>
+        <button id="btnCloseRoom" type="button" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 p-4 rounded-xl bg-zinc-950/60 border border-zinc-800">
+        <label for="inputRoomCode" class="block text-xs font-semibold text-zinc-300">Ortak Oda Kodu</label>
+        <div class="flex items-center gap-2">
+          <input id="inputRoomCode" type="text" maxlength="16" class="flex-1 px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-700 text-white text-sm font-mono uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="NEFES1" />
+          <button id="btnGenerateRoom" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold bg-zinc-800 border border-zinc-700 hover:bg-zinc-700 text-zinc-200 cursor-pointer">Yeni Üret</button>
+          <button id="btnCopyRoom" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">Kopyala</button>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <label for="inputFirebaseJson" class="block text-xs font-semibold text-zinc-300">Firebase Yapılandırması (JSON)</label>
+        <textarea id="inputFirebaseJson" rows="4" class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-zinc-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-zinc-800">
+        <button id="btnCancelRoom" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-zinc-400 hover:bg-zinc-800 cursor-pointer">Kapat</button>
+        <button id="btnSaveRoom" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">Odaya Bağlan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification Settings Modal -->
+  <div id="notifModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="bg-zinc-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-zinc-800 space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">Bildirim Ayarları</h3>
+          <p class="text-xs text-zinc-400">Anlık sigara ve saatlik hatırlatma bildirimleri</p>
+        </div>
+        <button id="btnCloseNotif" type="button" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-zinc-950/70 border border-zinc-800 flex items-center justify-between gap-3">
+        <div>
+          <p class="text-xs font-semibold text-zinc-200">Tarayıcı Bildirim İzni</p>
+          <p id="notifPermStatus" class="text-[11px] text-zinc-400 mt-0.5">Kontrol ediliyor...</p>
+        </div>
+        <button id="btnRequestNotifPerm" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer shrink-0">İzin Ver</button>
+      </div>
+
+      <div class="space-y-3">
+        <label class="flex items-start gap-3 p-3 rounded-xl border border-zinc-800 bg-zinc-950/40 hover:bg-zinc-800/40 cursor-pointer">
+          <input id="chkNotifSmoke" type="checkbox" class="mt-0.5 w-4 h-4 accent-emerald-500 rounded" />
+          <div>
+            <p class="text-sm font-semibold text-zinc-100">Her sigara içildiğinde bildir</p>
+            <p class="text-xs text-zinc-400">Sen veya arkadaşın +1 sigara eklediğinde uyarı gönderir.</p>
+          </div>
+        </label>
+
+        <label class="flex items-start gap-3 p-3 rounded-xl border border-zinc-800 bg-zinc-950/40 hover:bg-zinc-800/40 cursor-pointer">
+          <input id="chkNotifHourly" type="checkbox" class="mt-0.5 w-4 h-4 accent-emerald-500 rounded" />
+          <div>
+            <p class="text-sm font-semibold text-zinc-100">Saatlik hatırlatıcı (12:00 – 00:00)</p>
+            <p class="text-xs text-zinc-400">12:00 ile 00:00 arasında her saat başı bildirim gönderir.</p>
+          </div>
+        </label>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-zinc-800">
+        <button id="btnTestNotif" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-sky-300 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 cursor-pointer">Test Bildirimi Gönder</button>
+        <button id="btnSaveNotif" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Breathing Exercise Modal -->
+  <div id="breathModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="bg-zinc-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-zinc-800 space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">4-7-8 Nefes Egzersizi</h3>
+          <p class="text-xs text-zinc-400">Sigara isteği genellikle 3-5 dakikada geçer.</p>
+        </div>
+        <button id="btnCloseBreath" type="button" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center justify-center py-6">
+        <div id="breathCircle" class="breath-circle w-36 h-36 rounded-full bg-sky-500/10 border-4 border-sky-400 flex flex-col items-center justify-center text-center shadow-inner">
+          <span id="breathPhase" class="text-base font-bold text-sky-200">Hazır</span>
+          <span id="breathTimer" class="text-2xl font-extrabold text-sky-400 mt-1">4 sn</span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-center gap-3">
+        <button id="btnToggleBreath" type="button" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold transition cursor-pointer">Başlat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="bg-zinc-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-zinc-800 space-y-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Kişisel &amp; Ortak Ayarlar</h3>
+        <button id="btnCloseSettings" type="button" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="settingsForm" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="space-y-2.5 p-3.5 rounded-xl bg-emerald-500/5 border border-emerald-500/20">
+            <p class="text-xs font-bold uppercase tracking-wider text-emerald-400">1. Kişi</p>
+            <div>
+              <label for="inputP1Name" class="block text-xs font-medium text-zinc-300 mb-1">İsim</label>
+              <input id="inputP1Name" type="text" required maxlength="20" class="w-full px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="inputP1Target" class="block text-xs font-medium text-zinc-300 mb-1">Günlük Hak (adet)</label>
+              <input id="inputP1Target" type="number" min="0" max="60" required class="w-full px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="inputP1Baseline" class="block text-xs font-medium text-zinc-300 mb-1">Önceki Günlük Ort.</label>
+              <input id="inputP1Baseline" type="number" min="1" max="80" required class="w-full px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="inputP1RewardTitle" class="block text-xs font-medium text-zinc-300 mb-1">Kişisel Ödül Adı</label>
+              <input id="inputP1RewardTitle" type="text" maxlength="32" placeholder="Örn: Kulaklık" class="w-full px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="inputP1RewardGoal" class="block text-xs font-medium text-zinc-300 mb-1">Ödül Hedefi (₺)</label>
+              <input id="inputP1RewardGoal" type="number" min="10" max="100000" required class="w-full px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+
+          <div class="space-y-2.5 p-3.5 rounded-xl bg-sky-500/5 border border-sky-500/20">
+            <p class="text-xs font-bold uppercase tracking-wider text-sky-400">2. Kişi</p>
+            <div>
+              <label for="inputP2Name" class="block text-xs font-medium text-zinc-300 mb-1">İsim</label>
+              <input id="inputP2Name" type="text" required maxlength="20" class="w-full px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            </div>
+            <div>
+              <label for="inputP2Target" class="block text-xs font-medium text-zinc-300 mb-1">Günlük Hak (adet)</label>
+              <input id="inputP2Target" type="number" min="0" max="60" required class="w-full px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            </div>
+            <div>
+              <label for="inputP2Baseline" class="block text-xs font-medium text-zinc-300 mb-1">Önceki Günlük Ort.</label>
+              <input id="inputP2Baseline" type="number" min="1" max="80" required class="w-full px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            </div>
+            <div>
+              <label for="inputP2RewardTitle" class="block text-xs font-medium text-zinc-300 mb-1">Kişisel Ödül Adı</label>
+              <input id="inputP2RewardTitle" type="text" maxlength="32" placeholder="Örn: Forma" class="w-full px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            </div>
+            <div>
+              <label for="inputP2RewardGoal" class="block text-xs font-medium text-zinc-300 mb-1">Ödül Hedefi (₺)</label>
+              <input id="inputP2RewardGoal" type="number" min="10" max="100000" required class="w-full px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label for="inputStickPrice" class="block text-xs font-medium text-zinc-300 mb-1">Tek Dal Sigara Fiyatı (₺ / adet)</label>
+          <input id="inputStickPrice" type="number" min="0.5" max="100" step="0.25" required class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-zinc-800">
+          <button id="btnResetConfirmOpen" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-400 hover:bg-rose-500/10 transition cursor-pointer">4 Aralık Başlangıcına Sıfırla</button>
+          <div class="flex items-center gap-2">
+            <button id="btnCancelSettings" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-zinc-400 hover:bg-zinc-800 transition cursor-pointer">İptal</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer">Kaydet</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="resetConfirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-zinc-900 rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-zinc-800 space-y-4">
+      <h3 class="text-base font-bold text-white">Veriler Sıfırlansın mı?</h3>
+      <p class="text-sm text-zinc-400">Tüm sayaçlar, saatlik yoğunluk, tetikleyiciler ve irade puanları 4 Aralık başlangıç durumuna sıfırlanacak.</p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="btnResetCancel" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-zinc-400 hover:bg-zinc-800 cursor-pointer">Vazgeç</button>
+        <button id="btnResetExecute" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer">Evet, Sıfırla</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const JOURNEY_START_DATE = '2026-12-04';
+    const STORAGE_KEY = 'nefes_quit_tracker_v4';
+    const ROOM_STORAGE_KEY = 'nefes_room_code_v1';
+    const FB_CONFIG_KEY = 'nefes_firebase_config_v1';
+    const NOTIF_PREFS_KEY = 'nefes_notif_prefs_v1';
+
+    const TRIGGER_OPTIONS = [
+      'Yürüyüş',
+      'Yemek Sonrası',
+      'Oyun',
+      'Telefon Görüşmesi',
+      'Nikotin İhtiyacı',
+      'Keyifli An',
+      'Huzursuz An',
+      'Kahve / Çay',
+      'Diğer'
+    ];
+
+    const RECOVERY_MILESTONES = [
+      { label: '20 Dakika', desc: 'Nabız ve tansiyon normale dönmeye başlar', ms: 20 * 60000 },
+      { label: '8 Saat', desc: 'Kandaki karbonmonoksit yarı yarıya azalır', ms: 8 * 3600000 },
+      { label: '24 Saat', desc: 'Karbonmonoksit tamamen temizlenir', ms: 24 * 3600000 },
+      { label: '48 Saat', desc: 'Tat ve koku alma duyusu keskinleşir', ms: 48 * 3600000 },
+      { label: '72 Saat', desc: 'Solunum yolları gevşer, nefes kolaylaşır', ms: 72 * 3600000 },
+      { label: '2 Hafta', desc: 'Kan dolaşımı ve akciğer kapasitesi artar', ms: 14 * 86400000 }
+    ];
+
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyApv1OPKoGK134ZAMijXK7JLYRytrE3oeY",
+      authDomain: "nefes-nefes.firebaseapp.com",
+      databaseURL: "https://nefes-nefes-default-rtdb.firebaseio.com",
+      projectId: "nefes-nefes",
+      storageBucket: "nefes-nefes.firebasestorage.app",
+      messagingSenderId: "329299092583",
+      appId: "1:329299092583:web:f5f092219b1361780c20c2"
+    };
+
+    function getIstanbulDateStr(dateObj = new Date()) {
+      try {
+        return new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Europe/Istanbul',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).format(dateObj);
+      } catch (e) {
+        return new Date(dateObj.getTime() + 3 * 3600000).toISOString().slice(0, 10);
+      }
+    }
+
+    function getIstanbulTimeParts(dateObj = new Date()) {
+      try {
+        const fmt = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Europe/Istanbul',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        }).format(dateObj);
+        const [h, m] = fmt.split(':').map(Number);
+        return { hour: h % 24, minute: m };
+      } catch (e) {
+        const tr = new Date(dateObj.getTime() + 3 * 3600000);
+        return { hour: tr.getUTCHours(), minute: tr.getUTCMinutes() };
+      }
+    }
+
+    function getMinutesLeftUntilMidnightTR() {
+      const { hour, minute } = getIstanbulTimeParts();
+      return Math.max(1, (24 * 60) - (hour * 60 + minute));
+    }
+
+    function empty24Hours() {
+      return Array.from({ length: 24 }, () => 0);
+    }
+
+    function createDefaultState() {
+      const today = getIstanbulDateStr();
+      return {
+        version: 4,
+        journeyStartDate: JOURNEY_START_DATE,
+        activeDate: today < JOURNEY_START_DATE ? JOURNEY_START_DATE : today,
+        stickPrice: 4,
+        players: [
+          {
+            id: 'p1',
+            name: 'Sen',
+            color: 'emerald',
+            todayCount: 0,
+            dailyTarget: 15,
+            baselineDaily: 20,
+            willpower: 0,
+            rewardTitle: 'Kişisel Ödül',
+            rewardGoal: 1000,
+            lastSmokeAt: null,
+            loggedEvents: []
+          },
+          {
+            id: 'p2',
+            name: 'Arkadaşın',
+            color: 'sky',
+            todayCount: 0,
+            dailyTarget: 15,
+            baselineDaily: 20,
+            willpower: 0,
+            rewardTitle: 'Kişisel Ödül',
+            rewardGoal: 1000,
+            lastSmokeAt: null,
+            loggedEvents: []
+          }
+        ],
+        historyByDate: {},
+        hourlyCounts: { p1: empty24Hours(), p2: empty24Hours() },
+        triggerCounts: { p1: {}, p2: {} },
+        feed: []
+      };
+    }
+
+    function normalizeState(raw) {
+      if (!raw || raw.journeyStartDate !== JOURNEY_START_DATE || !Array.isArray(raw.players) || raw.players.length !== 2) {
+        return createDefaultState();
+      }
+      const p1Hours = Array.isArray(raw.hourlyCounts?.p1) && raw.hourlyCounts.p1.length === 24 ? raw.hourlyCounts.p1 : empty24Hours();
+      const p2Hours = Array.isArray(raw.hourlyCounts?.p2) && raw.hourlyCounts.p2.length === 24 ? raw.hourlyCounts.p2 : empty24Hours();
+      const trigP1 = raw.triggerCounts && raw.triggerCounts.p1 && typeof raw.triggerCounts.p1 === 'object' ? raw.triggerCounts.p1 : {};
+      const trigP2 = raw.triggerCounts && raw.triggerCounts.p2 && typeof raw.triggerCounts.p2 === 'object' ? raw.triggerCounts.p2 : {};
+
+      return {
+        version: 4,
+        journeyStartDate: JOURNEY_START_DATE,
+        activeDate: raw.activeDate || getIstanbulDateStr(),
+        stickPrice: Number.isFinite(raw.stickPrice) ? raw.stickPrice : 4,
+        players: raw.players.map((p, idx) => ({
+          id: p.id || (idx === 0 ? 'p1' : 'p2'),
+          name: p.name || (idx === 0 ? 'Sen' : 'Arkadaşın'),
+          color: p.color || (idx === 0 ? 'emerald' : 'sky'),
+          todayCount: Number.isFinite(p.todayCount) ? p.todayCount : 0,
+          dailyTarget: Number.isFinite(p.dailyTarget) ? p.dailyTarget : 15,
+          baselineDaily: Number.isFinite(p.baselineDaily) ? p.baselineDaily : 20,
+          willpower: Number.isFinite(p.willpower) ? p.willpower : 0,
+          rewardTitle: p.rewardTitle || 'Kişisel Ödül',
+          rewardGoal: Number.isFinite(p.rewardGoal) && p.rewardGoal > 0 ? p.rewardGoal : 1000,
+          lastSmokeAt: p.lastSmokeAt || null,
+          loggedEvents: Array.isArray(p.loggedEvents) ? p.loggedEvents : []
+        })),
+        historyByDate: raw.historyByDate || {},
+        hourlyCounts: { p1: p1Hours, p2: p2Hours },
+        triggerCounts: { p1: trigP1, p2: trigP2 },
+        feed: Array.isArray(raw.feed) ? raw.feed : []
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return normalizeState(JSON.parse(raw));
+      } catch (e) {}
+      return createDefaultState();
+    }
+
+    let currentRoomCode = 'NEFES1';
+    try {
+      currentRoomCode = (localStorage.getItem(ROOM_STORAGE_KEY) || 'NEFES1').toUpperCase();
+    } catch (e) {}
+
+    let notifPrefs = { smoke: true, hourly: true };
+    try {
+      const savedPrefs = localStorage.getItem(NOTIF_PREFS_KEY);
+      if (savedPrefs) {
+        const parsed = JSON.parse(savedPrefs);
+        notifPrefs = { smoke: Boolean(parsed.smoke), hourly: Boolean(parsed.hourly) };
+      }
+    } catch (e) {}
+
+    let state = loadState();
+    let activeTab = 'home';
+    let selectedRecoveryPlayerId = 'p1';
+    let selectedTriggerFilter = 'p1';
+    let pendingTriggerPlayerId = null;
+    let weeklyChartInstance = null;
+    let realtimeDb = null;
+    let currentRoomRef = null;
+    let currentRoomListener = null;
+    let isRemoteConnected = false;
+    let isInitialRemoteLoad = true;
+    let lastSeenFeedId = null;
+    let lastHourlyNotifKey = '';
+
+    function switchTab(tab) {
+      activeTab = tab;
+      const vHome = document.getElementById('viewHome');
+      const vDetails = document.getElementById('viewDetails');
+      const tHome = document.getElementById('tabHome');
+      const tDetails = document.getElementById('tabDetails');
+
+      if (tab === 'home') {
+        vHome.classList.remove('hidden');
+        vDetails.classList.add('hidden');
+        tHome.className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer bg-white text-zinc-950 shadow-xs';
+        tDetails.className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer text-zinc-400 hover:text-zinc-200';
+      } else {
+        vHome.classList.add('hidden');
+        vDetails.classList.remove('hidden');
+        tDetails.className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer bg-white text-zinc-950 shadow-xs';
+        tHome.className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer text-zinc-400 hover:text-zinc-200';
+        renderChart();
+      }
+    }
+
+    function rolloverIfNewIstanbulDay(shouldSave = true) {
+      const todayTR = getIstanbulDateStr();
+      if (state.activeDate && state.activeDate < todayTR) {
+        if (!state.historyByDate) state.historyByDate = {};
+        state.historyByDate[state.activeDate] = {
+          p1: state.players[0].todayCount,
+          p2: state.players[1].todayCount
+        };
+        const prevD = new Date(`${state.activeDate}T00:00:00Z`);
+        const currD = new Date(`${todayTR}T00:00:00Z`);
+        for (let d = new Date(prevD.getTime() + 86400000); d < currD; d.setUTCDate(d.getUTCDate() + 1)) {
+          const iso = d.toISOString().slice(0, 10);
+          if (!state.historyByDate[iso]) state.historyByDate[iso] = { p1: 0, p2: 0 };
+        }
+        state.activeDate = todayTR;
+        state.players[0].todayCount = 0;
+        state.players[0].loggedEvents = [];
+        state.players[1].todayCount = 0;
+        state.players[1].loggedEvents = [];
+        state.feed.unshift({
+          id: Date.now(),
+          playerId: 'system',
+          type: 'support',
+          text: `Yeni gün (TSİ 00:00): İkiniz için de günlük haklar yenilendi.`,
+          time: Date.now()
+        });
+        if (shouldSave) saveState();
+        return true;
+      }
+      return false;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+      if (realtimeDb && currentRoomCode) {
+        try {
+          realtimeDb.ref('rooms/' + currentRoomCode).set({
+            ...state,
+            updatedAt: Date.now()
+          }).catch(() => {});
+        } catch (e) {}
+      }
+    }
+
+    function getActiveFirebaseConfig() {
+      if (DEFAULT_FIREBASE_CONFIG.projectId) return DEFAULT_FIREBASE_CONFIG;
+      try {
+        const raw = localStorage.getItem(FB_CONFIG_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.projectId && parsed.apiKey) return parsed;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+      try { navigator.serviceWorker.register('./sw.js').catch(() => {}); } catch (e) {}
+    }
+
+    function playChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.3);
+      } catch (e) {}
+    }
+
+    async function sendAppNotification(title, body, tone = 'sky') {
+      showToast(`${title}: ${body}`, tone);
+      playChime();
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      try {
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg && reg.showNotification) {
+            await reg.showNotification(title, { body, vibrate: [200, 100, 200], tag: 'nefes-' + Date.now() });
+            return;
+          }
+        }
+      } catch (e) {}
+      try { new Notification(title, { body }); } catch (e) {}
+    }
+
+    function updateSyncUI() {
+      const dot = document.getElementById('syncDot');
+      const codeEl = document.getElementById('headerRoomCode');
+      const banner = document.getElementById('syncBannerText');
+      if (codeEl) codeEl.textContent = currentRoomCode;
+      if (isRemoteConnected) {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        if (banner) banner.innerHTML = `<strong class="text-emerald-400">Canlı Bulut Aktif</strong> • Oda: ${escapeHtml(currentRoomCode)}`;
+      } else {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        if (banner) banner.innerHTML = `<strong class="text-amber-400">Yerel Mod</strong> • Oda: ${escapeHtml(currentRoomCode)}`;
+      }
+    }
+
+    function connectToRoom() {
+      if (currentRoomRef && currentRoomListener) {
+        currentRoomRef.off('value', currentRoomListener);
+        currentRoomRef = null;
+        currentRoomListener = null;
+      }
+      const cfg = getActiveFirebaseConfig();
+      if (!cfg || typeof firebase === 'undefined') {
+        isRemoteConnected = false;
+        updateSyncUI();
+        return;
+      }
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(cfg);
+        realtimeDb = firebase.database();
+        currentRoomRef = realtimeDb.ref('rooms/' + currentRoomCode);
+        currentRoomListener = currentRoomRef.on('value', (snapshot) => {
+          isRemoteConnected = true;
+          updateSyncUI();
+          if (snapshot.exists()) {
+            const raw = snapshot.val();
+            if (raw && raw.journeyStartDate === JOURNEY_START_DATE) {
+              const incomingFeed = Array.isArray(raw.feed) ? raw.feed : [];
+              const newestItem = incomingFeed[0];
+              if (!isInitialRemoteLoad && newestItem && newestItem.id !== lastSeenFeedId) {
+                if (newestItem.type === 'smoke' && notifPrefs.smoke) {
+                  sendAppNotification('Sigara Kaydı', newestItem.text, 'amber');
+                }
+              }
+              if (newestItem) lastSeenFeedId = newestItem.id;
+              isInitialRemoteLoad = false;
+              state = normalizeState(raw);
+              const rolled = rolloverIfNewIstanbulDay(true);
+              if (!rolled) {
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+              }
+              renderAll();
+            } else {
+              isInitialRemoteLoad = false;
+              state = createDefaultState();
+              currentRoomRef.set({ ...state, updatedAt: Date.now() }).catch(() => {});
+              renderAll();
+            }
+          } else {
+            isInitialRemoteLoad = false;
+            currentRoomRef.set({ ...state, updatedAt: Date.now() }).catch(() => {});
+          }
+        }, () => {
+          isRemoteConnected = false;
+          updateSyncUI();
+        });
+      } catch (e) {
+        isRemoteConnected = false;
+        updateSyncUI();
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatDuration(ms) {
+      if (!ms || ms < 0) return '0 dk';
+      const totalMins = Math.floor(ms / 60000);
+      const days = Math.floor(totalMins / 1440);
+      const hours = Math.floor((totalMins % 1440) / 60);
+      const mins = totalMins % 60;
+      if (days > 0) return `${days} gün ${hours} sa`;
+      if (hours > 0) return `${hours} sa ${mins} dk`;
+      return `${mins} dk`;
+    }
+
+    function formatIntervalText(mins) {
+      if (mins >= 60) {
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        return m > 0 ? `${h} sa ${m} dk` : `${h} saat`;
+      }
+      return `${mins} dk`;
+    }
+
+    function formatClock(ts) {
+      return new Date(ts).toLocaleTimeString('tr-TR', {
+        timeZone: 'Europe/Istanbul',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function showToast(message, tone = 'emerald') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const bgMap = {
+        emerald: 'bg-emerald-600 text-white border-emerald-500',
+        sky: 'bg-sky-600 text-white border-sky-500',
+        amber: 'bg-amber-600 text-white border-amber-500',
+        rose: 'bg-rose-600 text-white border-rose-500',
+        violet: 'bg-violet-600 text-white border-violet-500'
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-xl border text-sm font-medium flex items-center justify-between gap-3 transition-all duration-300 ${bgMap[tone] || bgMap.emerald}`;
+      el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function getJourneyDates() {
+      const start = new Date(`${JOURNEY_START_DATE}T00:00:00Z`);
+      const todayStr = state.activeDate || getIstanbulDateStr();
+      const end = new Date(`${todayStr}T00:00:00Z`);
+      const dates = [];
+      for (let d = new Date(start); d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
+        dates.push(d.toISOString().slice(0, 10));
+      }
+      if (dates.length === 0) dates.push(todayStr);
+      return dates;
+    }
+
+    function formatShortDateTR(isoStr) {
+      const [y, m, d] = isoStr.split('-').map(Number);
+      const months = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+      return `${d} ${months[m - 1]}`;
+    }
+
+    function getPlayerStatsSinceStart(playerId) {
+      const p = state.players.find((pl) => pl.id === playerId);
+      const dates = getJourneyDates();
+      let smoked = 0;
+      dates.forEach((dt) => {
+        if (dt === state.activeDate) {
+          smoked += p.todayCount;
+        } else if (state.historyByDate && state.historyByDate[dt]) {
+          smoked += state.historyByDate[dt][playerId] || 0;
+        }
+      });
+      const baseline = p.baselineDaily * dates.length;
+      const avoided = Math.max(0, baseline - smoked);
+      const savedMoney = Math.round(avoided * state.stickPrice);
+      return { smoked, avoided, savedMoney };
+    }
+
+    function renderKPIs() {
+      const p1 = state.players[0];
+      const p2 = state.players[1];
+      const s1 = getPlayerStatsSinceStart('p1');
+      const s2 = getPlayerStatsSinceStart('p2');
+
+      const totalToday = p1.todayCount + p2.todayCount;
+      const totalTarget = p1.dailyTarget + p2.dailyTarget;
+      const totalAvoided = s1.avoided + s2.avoided;
+      const totalSaved = s1.savedMoney + s2.savedMoney;
+      const totalWillpower = (p1.willpower || 0) + (p2.willpower || 0);
+
+      document.getElementById('kpiTotalToday').textContent = totalToday;
+      document.getElementById('kpiTotalTarget').textContent = `Ortak hak: ${totalTarget}`;
+      document.getElementById('kpiAvoided').textContent = `${totalAvoided} dal`;
+      document.getElementById('kpiSavedMoney').textContent = `₺${totalSaved.toLocaleString('tr-TR')}`;
+      document.getElementById('kpiStickPrice').textContent = `Dal başı: ₺${Number(state.stickPrice).toFixed(2)}`;
+      document.getElementById('kpiWillpower').textContent = `${totalWillpower} puan`;
+      document.getElementById('kpiBestLeader').textContent = `${p1.name}: ${p1.willpower || 0} • ${p2.name}: ${p2.willpower || 0}`;
+    }
+
+    function renderPlayers() {
+      const grid = document.getElementById('playersGrid');
+      const now = Date.now();
+      const minsLeft = getMinutesLeftUntilMidnightTR();
+
+      grid.innerHTML = state.players.map((p) => {
+        const isEmerald = p.color === 'emerald';
+        const target = Math.max(1, p.dailyTarget);
+        const pct = Math.min(100, Math.round((p.todayCount / target) * 100));
+        const remaining = Math.max(0, p.dailyTarget - p.todayCount);
+        const overLimit = p.dailyTarget > 0 ? p.todayCount > p.dailyTarget : p.todayCount > 0;
+        const atLimit = p.todayCount === p.dailyTarget;
+
+        let barColor = isEmerald ? 'bg-emerald-500' : 'bg-sky-500';
+        let badgeClass = isEmerald
+          ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+          : 'bg-sky-500/10 text-sky-400 border-sky-500/30';
+        let statusText = `${remaining} hak kaldı`;
+
+        if (overLimit) {
+          barColor = 'bg-rose-500';
+          badgeClass = 'bg-rose-500/10 text-rose-400 border-rose-500/30';
+          statusText = 'Hak Aşıldı';
+        } else if (atLimit) {
+          barColor = 'bg-amber-500';
+          badgeClass = 'bg-amber-500/10 text-amber-400 border-amber-500/30';
+          statusText = 'Hak Doldu';
+        }
+
+        const cleanMs = p.lastSmokeAt ? now - p.lastSmokeAt : 0;
+        const cleanText = p.lastSmokeAt ? `${formatDuration(cleanMs)} önce` : 'Henüz yok';
+
+        let pacingText = '';
+        if (remaining > 0) {
+          const intervalMins = Math.max(1, Math.floor(minsLeft / remaining));
+          pacingText = `00:00'a kadar her <strong>${formatIntervalText(intervalMins)}</strong> arayla 1 hak`;
+        } else {
+          pacingText = 'Bugünkü tüm sigara hakları kullanıldı.';
+        }
+
+        const stats = getPlayerStatsSinceStart(p.id);
+        const rewardGoal = Math.max(1, p.rewardGoal || 1000);
+        const rewardPct = Math.min(100, Math.round((stats.savedMoney / rewardGoal) * 100));
+        const rewardTitle = p.rewardTitle || 'Kişisel Ödül';
+
+        return `
+          <div class="bg-zinc-900/70 rounded-2xl border border-zinc-800/80 p-5 sm:p-6 flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-11 h-11 rounded-full ${isEmerald ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-sky-500/15 text-sky-400 border border-sky-500/30'} flex items-center justify-center font-bold text-base shrink-0">
+                    ${escapeHtml(p.name.charAt(0).toUpperCase())}
+                  </div>
+                  <div class="min-w-0">
+                    <h3 class="text-lg font-bold text-white truncate">${escapeHtml(p.name)}</h3>
+                    <p class="text-xs text-zinc-400">Son sigara: <span class="font-medium text-zinc-200">${cleanText}</span></p>
+                  </div>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-xs font-semibold border ${badgeClass} shrink-0">${statusText}</span>
+              </div>
+
+              <div class="mt-4 flex items-baseline justify-between">
+                <div>
+                  <span class="text-4xl font-extrabold tracking-tight text-white">${p.todayCount}</span>
+                  <span class="text-sm font-medium text-zinc-500 ml-1">/ ${p.dailyTarget} hak</span>
+                </div>
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-violet-500/10 text-violet-300 border border-violet-500/20">
+                  <i data-lucide="award" class="w-3.5 h-3.5"></i>
+                  ${p.willpower || 0} İrade
+                </span>
+              </div>
+
+              <div class="mt-3 w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
+                <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+              </div>
+
+              <div class="mt-3 px-3 py-2 rounded-xl bg-zinc-950/70 border border-zinc-800/80 flex items-center gap-2 text-xs text-zinc-300">
+                <i data-lucide="timer" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
+                <span>${pacingText}</span>
+              </div>
+            </div>
+
+            <!-- Action Buttons (Only +1, Undo, Pass/+1 Willpower) -->
+            <div class="space-y-2.5">
+              <div class="grid grid-cols-3 gap-2.5">
+                <button data-action="add" data-id="${p.id}" type="button" class="col-span-2 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white hover:bg-zinc-200 active:scale-[0.98] text-zinc-950 text-sm font-semibold transition cursor-pointer">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  <span>+1 Sigara</span>
+                </button>
+                <button data-action="undo" data-id="${p.id}" type="button" ${p.todayCount === 0 ? 'disabled' : ''} class="inline-flex items-center justify-center gap-1 px-3 py-3 rounded-xl border border-zinc-700 bg-zinc-800/70 hover:bg-zinc-800 disabled:opacity-35 disabled:cursor-not-allowed text-zinc-200 text-sm font-medium transition cursor-pointer">
+                  <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                  <span>Geri</span>
+                </button>
+              </div>
+
+              <button data-action="willpower" data-id="${p.id}" type="button" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-violet-300 bg-violet-500/10 hover:bg-violet-500/20 border border-violet-500/25 transition cursor-pointer">
+                <i data-lucide="shield-plus" class="w-3.5 h-3.5"></i>
+                <span>Pas Geçtim (+1 İrade)</span>
+              </button>
+            </div>
+
+            <!-- Personal Savings & Reward Goal -->
+            <div class="pt-3 border-t border-zinc-800/80 space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-zinc-400 truncate">
+                  <strong class="text-zinc-200">${escapeHtml(rewardTitle)}</strong> • Tasarruf: <strong class="text-emerald-400">₺${stats.savedMoney.toLocaleString('tr-TR')}</strong>
+                </span>
+                <span class="font-mono text-zinc-300 font-semibold shrink-0">%${rewardPct}</span>
+              </div>
+              <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-300" style="width: ${rewardPct}%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-zinc-500">
+                <span>${stats.avoided} dal içilmedi</span>
+                <span>Hedef: ₺${rewardGoal.toLocaleString('tr-TR')}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('legendP1').textContent = state.players[0].name;
+      document.getElementById('legendP2').textContent = state.players[1].name;
+    }
+
+    function renderRecoveryTimeline() {
+      const p1 = state.players[0];
+      const p2 = state.players[1];
+      const btn1 = document.getElementById('btnRecP1');
+      const btn2 = document.getElementById('btnRecP2');
+      btn1.textContent = p1.name;
+      btn2.textContent = p2.name;
+
+      if (selectedRecoveryPlayerId === 'p1') {
+        btn1.className = 'px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-emerald-500/20 text-emerald-300';
+        btn2.className = 'px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer text-zinc-400 hover:text-zinc-200';
+      } else {
+        btn2.className = 'px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-sky-500/20 text-sky-300';
+        btn1.className = 'px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer text-zinc-400 hover:text-zinc-200';
+      }
+
+      const activePlayer = state.players.find((p) => p.id === selectedRecoveryPlayerId) || p1;
+      const elapsedMs = activePlayer.lastSmokeAt
+        ? Math.max(0, Date.now() - activePlayer.lastSmokeAt)
+        : Math.max(0, Date.now() - new Date(`${JOURNEY_START_DATE}T00:00:00+03:00`).getTime());
+
+      document.getElementById('recoveryGrid').innerHTML = RECOVERY_MILESTONES.map((m) => {
+        const pct = Math.min(100, Math.round((elapsedMs / m.ms) * 100));
+        const done = pct >= 100;
+        return `
+          <div class="p-3.5 rounded-xl bg-zinc-950/60 border ${done ? 'border-emerald-500/30' : 'border-zinc-800/80'} space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold ${done ? 'text-emerald-400' : 'text-zinc-200'}">${m.label}</span>
+              <span class="text-[11px] font-mono ${done ? 'text-emerald-400' : 'text-zinc-400'}">${done ? 'Tamamlandı' : `${pct}%`}</span>
+            </div>
+            <p class="text-[11px] text-zinc-400 leading-snug">${m.desc}</p>
+            <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+              <div class="h-full ${done ? 'bg-emerald-500' : 'bg-sky-500'} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderFeed() {
+      const container = document.getElementById('activityFeed');
+      if (state.feed.length === 0) {
+        container.innerHTML = `<p class="text-xs text-zinc-500 text-center py-10">4 Aralık'tan itibaren ilk kaydınızı eklediğinizde burada görünecek.</p>`;
+        return;
+      }
+
+      container.innerHTML = state.feed.slice(0, 20).map((item) => {
+        let icon = 'cigarette';
+        let iconBg = 'bg-zinc-800 text-zinc-300';
+        if (item.type === 'willpower' || item.type === 'support') {
+          icon = 'award';
+          iconBg = 'bg-violet-500/15 text-violet-400';
+        }
+        return `
+          <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-zinc-950/60 border border-zinc-800/70">
+            <div class="w-7 h-7 rounded-lg ${iconBg} flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="${icon}" class="w-3.5 h-3.5"></i>
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="text-xs text-zinc-200 leading-relaxed">${escapeHtml(item.text)}</p>
+              <span class="text-[11px] text-zinc-500">${formatClock(item.time)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderPeakHoursTable() {
+      const p1 = state.players[0];
+      const p2 = state.players[1];
+      document.getElementById('thP1').textContent = p1.name;
+      document.getElementById('thP2').textContent = p2.name;
+
+      const h1 = state.hourlyCounts?.p1 || empty24Hours();
+      const h2 = state.hourlyCounts?.p2 || empty24Hours();
+      const rows = [];
+      for (let hr = 0; hr < 24; hr++) {
+        const c1 = h1[hr] || 0;
+        const c2 = h2[hr] || 0;
+        const total = c1 + c2;
+        if (total > 0) rows.push({ hr, c1, c2, total });
+      }
+      rows.sort((a, b) => b.total - a.total || a.hr - b.hr);
+
+      const tbody = document.getElementById('peakHoursBody');
+      const badge = document.getElementById('peakHourBadge');
+
+      if (rows.length === 0) {
+        badge.textContent = 'Henüz veri yok';
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-xs text-zinc-500">Kayıt eklendikçe en yoğun saatler burada sıralanır.</td></tr>`;
+        return;
+      }
+
+      const maxTotal = rows[0].total;
+      const topHr = String(rows[0].hr).padStart(2, '0');
+      const topNext = String((rows[0].hr + 1) % 24).padStart(2, '0');
+      badge.textContent = `Zirve: ${topHr}:00 – ${topNext}:00 (${maxTotal})`;
+
+      tbody.innerHTML = rows.slice(0, 8).map((r) => {
+        const hh = String(r.hr).padStart(2, '0');
+        const nextHh = String((r.hr + 1) % 24).padStart(2, '0');
+        const pct = Math.max(8, Math.round((r.total / maxTotal) * 100));
+        return `
+          <tr class="hover:bg-zinc-800/30 transition">
+            <td class="py-2.5 pr-4 font-mono text-zinc-200 font-medium">${hh}:00 – ${nextHh}:00</td>
+            <td class="py-2.5 px-3 text-emerald-400 font-semibold">${r.c1}</td>
+            <td class="py-2.5 px-3 text-sky-400 font-semibold">${r.c2}</td>
+            <td class="py-2.5 px-3 text-white font-bold">${r.total}</td>
+            <td class="py-2.5 pl-3">
+              <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-emerald-500 to-sky-500 rounded-full" style="width: ${pct}%"></div>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderTriggers() {
+      const p1 = state.players[0];
+      const p2 = state.players[1];
+      const b1 = document.getElementById('btnTrigP1');
+      const b2 = document.getElementById('btnTrigP2');
+      const bAll = document.getElementById('btnTrigAll');
+      b1.textContent = p1.name;
+      b2.textContent = p2.name;
+
+      const activeCls = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-emerald-500/20 text-emerald-300';
+      const activeSky = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-sky-500/20 text-sky-300';
+      const activeWhite = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-zinc-800 text-white';
+      const idleCls = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer text-zinc-400 hover:text-zinc-200';
+
+      b1.className = selectedTriggerFilter === 'p1' ? activeCls : idleCls;
+      b2.className = selectedTriggerFilter === 'p2' ? activeSky : idleCls;
+      bAll.className = selectedTriggerFilter === 'all' ? activeWhite : idleCls;
+
+      const t1 = state.triggerCounts?.p1 || {};
+      const t2 = state.triggerCounts?.p2 || {};
+      let merged = {};
+
+      if (selectedTriggerFilter === 'p1') {
+        merged = { ...t1 };
+      } else if (selectedTriggerFilter === 'p2') {
+        merged = { ...t2 };
+      } else {
+        Object.entries(t1).forEach(([k, v]) => { merged[k] = (merged[k] || 0) + v; });
+        Object.entries(t2).forEach(([k, v]) => { merged[k] = (merged[k] || 0) + v; });
+      }
+
+      const entries = Object.entries(merged)
+        .filter(([, count]) => count > 0)
+        .sort((a, b) => b[1] - a[1]);
+
+      const container = document.getElementById('triggersList');
+      if (entries.length === 0) {
+        container.innerHTML = `<p class="text-xs text-zinc-500 text-center py-8">+1 Sigara eklerken seçilen tetikleyiciler burada listelenir.</p>`;
+        return;
+      }
+
+      const maxVal = entries[0][1];
+      container.innerHTML = entries.slice(0, 7).map(([label, count]) => {
+        const pct = Math.max(10, Math.round((count / maxVal) * 100));
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-zinc-200 font-medium">${escapeHtml(label)}</span>
+              <span class="text-zinc-400 font-mono">${count}</span>
+            </div>
+            <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+              <div class="h-full ${selectedTriggerFilter === 'p2' ? 'bg-sky-500' : 'bg-amber-500'} rounded-full" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderChart() {
+      const ctx = document.getElementById('weeklyChart').getContext('2d');
+      const p1 = state.players[0];
+      const p2 = state.players[1];
+      const dates = getJourneyDates().slice(-14);
+      const labels = dates.map((dt) => (dt === state.activeDate ? 'Bugün' : formatShortDateTR(dt)));
+
+      const d1 = dates.map((dt) => (dt === state.activeDate ? p1.todayCount : (state.historyByDate?.[dt]?.p1 || 0)));
+      const d2 = dates.map((dt) => (dt === state.activeDate ? p2.todayCount : (state.historyByDate?.[dt]?.p2 || 0)));
+
+      if (weeklyChartInstance) {
+        weeklyChartInstance.data.labels = labels;
+        weeklyChartInstance.data.datasets[0].label = p1.name;
+        weeklyChartInstance.data.datasets[0].data = d1;
+        weeklyChartInstance.data.datasets[1].label = p2.name;
+        weeklyChartInstance.data.datasets[1].data = d2;
+        weeklyChartInstance.update();
+        return;
+      }
+
+      weeklyChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: p1.name, data: d1, backgroundColor: 'rgba(16, 185, 129, 0.85)', borderRadius: 6, barPercentage: 0.68 },
+            { label: p2.name, data: d2, backgroundColor: 'rgba(56, 189, 248, 0.85)', borderRadius: 6, barPercentage: 0.68 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#18181b',
+              borderColor: '#3f3f46',
+              borderWidth: 1,
+              titleColor: '#f4f4f5',
+              bodyColor: '#d4d4d8',
+              callbacks: { label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y} sigara` }
+            }
+          },
+          scales: {
+            y: { beginAtZero: true, suggestedMax: 15, ticks: { stepSize: 3, color: '#71717a', font: { size: 11 } }, grid: { color: '#27272a' } },
+            x: { ticks: { color: '#a1a1aa', font: { size: 11 } }, grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    function renderAll() {
+      renderKPIs();
+      renderPlayers();
+      renderRecoveryTimeline();
+      renderFeed();
+      renderPeakHoursTable();
+      renderTriggers();
+      renderChart();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    // Tab Navigation
+    document.getElementById('tabHome').addEventListener('click', () => switchTab('home'));
+    document.getElementById('tabDetails').addEventListener('click', () => switchTab('details'));
+    document.getElementById('btnGoDetails').addEventListener('click', () => {
+      switchTab('details');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // Trigger Modal Logic
+    function openTriggerModal(playerId) {
+      pendingTriggerPlayerId = playerId;
+      const player = state.players.find((p) => p.id === playerId);
+      document.getElementById('triggerModalSubtitle').textContent = `${player ? player.name : ''} için tetikleyici sebebi seç`;
+      document.getElementById('triggerOptionsGrid').innerHTML = TRIGGER_OPTIONS.map((t) => `
+        <button type="button" data-trigger="${escapeHtml(t)}" class="px-3 py-2.5 rounded-xl text-xs font-medium bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 text-left transition cursor-pointer">
+          ${escapeHtml(t)}
+        </button>
+      `).join('');
+      document.getElementById('triggerModal').classList.remove('hidden');
+      document.getElementById('triggerModal').classList.add('flex');
+    }
+
+    function closeTriggerModal() {
+      pendingTriggerPlayerId = null;
+      document.getElementById('triggerModal').classList.add('hidden');
+      document.getElementById('triggerModal').classList.remove('flex');
+    }
+
+    function commitSmokeWithTrigger(reason) {
+      const player = state.players.find((p) => p.id === pendingTriggerPlayerId);
+      if (!player) return;
+      rolloverIfNewIstanbulDay(false);
+
+      const now = Date.now();
+      const istanbulHour = getIstanbulTimeParts(new Date(now)).hour;
+
+      player.todayCount += 1;
+      player.lastSmokeAt = now;
+      if (!Array.isArray(player.loggedEvents)) player.loggedEvents = [];
+      player.loggedEvents.push({ hour: istanbulHour, trigger: reason || null });
+
+      if (!state.hourlyCounts) state.hourlyCounts = { p1: empty24Hours(), p2: empty24Hours() };
+      state.hourlyCounts[player.id][istanbulHour] = (state.hourlyCounts[player.id][istanbulHour] || 0) + 1;
+
+      if (reason) {
+        if (!state.triggerCounts) state.triggerCounts = { p1: {}, p2: {} };
+        if (!state.triggerCounts[player.id]) state.triggerCounts[player.id] = {};
+        state.triggerCounts[player.id][reason] = (state.triggerCounts[player.id][reason] || 0) + 1;
+      }
+
+      const reasonSuffix = reason ? ` • ${reason}` : '';
+      state.feed.unshift({
+        id: now,
+        playerId: player.id,
+        type: 'smoke',
+        text: `${player.name} 1 sigara kaydetti${reasonSuffix} (${player.todayCount}/${player.dailyTarget})`,
+        time: now
+      });
+
+      if (player.todayCount > player.dailyTarget) {
+        showToast(`${player.name} günlük hakkını aştı!`, 'rose');
+      } else {
+        showToast(`${player.name} için +1 kaydedildi.`, player.color);
+      }
+
+      closeTriggerModal();
+      saveState();
+      renderAll();
+    }
+
+    document.getElementById('triggerOptionsGrid').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-trigger]');
+      if (!btn) return;
+      commitSmokeWithTrigger(btn.dataset.trigger);
+    });
+    document.getElementById('btnTriggerSkip').addEventListener('click', () => commitSmokeWithTrigger(null));
+    document.getElementById('btnCloseTrigger').addEventListener('click', closeTriggerModal);
+
+    // Player Actions
+    document.getElementById('playersGrid').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+      const player = state.players.find((p) => p.id === id);
+      if (!player) return;
+
+      rolloverIfNewIstanbulDay(false);
+      const now = Date.now();
+
+      if (action === 'add') {
+        openTriggerModal(player.id);
+        return;
+      } else if (action === 'undo') {
+        if (player.todayCount > 0) {
+          player.todayCount -= 1;
+          if (Array.isArray(player.loggedEvents) && player.loggedEvents.length > 0) {
+            const lastEv = player.loggedEvents.pop();
+            if (lastEv && Number.isFinite(lastEv.hour) && state.hourlyCounts?.[player.id]?.[lastEv.hour] > 0) {
+              state.hourlyCounts[player.id][lastEv.hour] -= 1;
+            }
+            if (lastEv && lastEv.trigger && state.triggerCounts?.[player.id]?.[lastEv.trigger] > 0) {
+              state.triggerCounts[player.id][lastEv.trigger] -= 1;
+            }
+          }
+          state.feed.unshift({
+            id: now,
+            playerId: player.id,
+            type: 'smoke',
+            text: `${player.name} son kaydı geri aldı (${player.todayCount}/${player.dailyTarget})`,
+            time: now
+          });
+          showToast(`${player.name} için 1 sigara geri alındı.`, 'amber');
+        }
+      } else if (action === 'willpower') {
+        player.willpower = (player.willpower || 0) + 1;
+        state.feed.unshift({
+          id: now,
+          playerId: player.id,
+          type: 'willpower',
+          text: `${player.name} bir krizi pas geçti! (+1 İrade Puanı)`,
+          time: now
+        });
+        showToast(`${player.name} +1 İrade Puanı kazandı!`, 'violet');
+        if (window.confetti) window.confetti({ particleCount: 40, spread: 55, origin: { y: 0.7 } });
+      }
+
+      saveState();
+      renderAll();
+    });
+
+    // Recovery & Trigger Filter Tabs
+    document.getElementById('btnRecP1').addEventListener('click', () => {
+      selectedRecoveryPlayerId = 'p1';
+      renderRecoveryTimeline();
+    });
+    document.getElementById('btnRecP2').addEventListener('click', () => {
+      selectedRecoveryPlayerId = 'p2';
+      renderRecoveryTimeline();
+    });
+    document.getElementById('btnTrigP1').addEventListener('click', () => {
+      selectedTriggerFilter = 'p1';
+      renderTriggers();
+    });
+    document.getElementById('btnTrigP2').addEventListener('click', () => {
+      selectedTriggerFilter = 'p2';
+      renderTriggers();
+    });
+    document.getElementById('btnTrigAll').addEventListener('click', () => {
+      selectedTriggerFilter = 'all';
+      renderTriggers();
+    });
+
+    // Past History Modal
+    function openHistoryModal() {
+      const p1 = state.players[0];
+      const p2 = state.players[1];
+      const dates = getJourneyDates().filter((dt) => dt !== state.activeDate).reverse();
+      const container = document.getElementById('historyRowsContainer');
+
+      if (dates.length === 0) {
+        container.innerHTML = `<p class="text-xs text-zinc-400 text-center py-6">Henüz geçmiş gün kaydı bulunmuyor.</p>`;
+      } else {
+        container.innerHTML = dates.map((dt) => {
+          const val1 = state.historyByDate?.[dt]?.p1 ?? 0;
+          const val2 = state.historyByDate?.[dt]?.p2 ?? 0;
+          return `
+            <div class="p-3 rounded-xl bg-zinc-950/70 border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <span class="text-xs font-semibold text-zinc-200 font-mono">${formatShortDateTR(dt)} (${dt})</span>
+              <div class="flex items-center gap-3">
+                <label class="flex items-center gap-1.5 text-xs text-emerald-400">
+                  <span>${escapeHtml(p1.name)}:</span>
+                  <input type="number" min="0" max="80" data-hist-date="${dt}" data-hist-player="p1" value="${val1}" class="w-16 px-2 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-white text-xs text-center focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                </label>
+                <label class="flex items-center gap-1.5 text-xs text-sky-400">
+                  <span>${escapeHtml(p2.name)}:</span>
+                  <input type="number" min="0" max="80" data-hist-date="${dt}" data-hist-player="p2" value="${val2}" class="w-16 px-2 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-white text-xs text-center focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                </label>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+      document.getElementById('historyModal').classList.remove('hidden');
+      document.getElementById('historyModal').classList.add('flex');
+    }
+
+    function closeHistoryModal() {
+      document.getElementById('historyModal').classList.add('hidden');
+      document.getElementById('historyModal').classList.remove('flex');
+    }
+
+    document.getElementById('btnEditHistory').addEventListener('click', openHistoryModal);
+    document.getElementById('btnCloseHistory').addEventListener('click', closeHistoryModal);
+    document.getElementById('btnCancelHistory').addEventListener('click', closeHistoryModal);
+    document.getElementById('btnSaveHistory').addEventListener('click', () => {
+      const inputs = document.querySelectorAll('#historyRowsContainer input[data-hist-date]');
+      if (!state.historyByDate) state.historyByDate = {};
+      inputs.forEach((inp) => {
+        const dt = inp.dataset.histDate;
+        const pl = inp.dataset.histPlayer;
+        const val = Math.max(0, parseInt(inp.value, 10) || 0);
+        if (!state.historyByDate[dt]) state.historyByDate[dt] = { p1: 0, p2: 0 };
+        state.historyByDate[dt][pl] = val;
+      });
+      saveState();
+      renderAll();
+      closeHistoryModal();
+      showToast('Geçmiş gün verileri güncellendi.', 'emerald');
+    });
+
+    document.getElementById('btnClearFeed').addEventListener('click', () => {
+      state.feed = [];
+      saveState();
+      renderFeed();
+      showToast('Akış temizlendi.', 'sky');
+    });
+
+    // Breathing Modal
+    let breathInterval = null;
+    let breathRunning = false;
+    const breathPhases = [
+      { label: 'Nefes Al', seconds: 4, scale: 'scale-125', bg: 'bg-sky-500/20 border-sky-400' },
+      { label: 'Tut', seconds: 7, scale: 'scale-125', bg: 'bg-emerald-500/20 border-emerald-400' },
+      { label: 'Yavaşça Ver', seconds: 8, scale: 'scale-95', bg: 'bg-indigo-500/20 border-indigo-400' }
+    ];
+
+    function stopBreath() {
+      if (breathInterval) { clearInterval(breathInterval); breathInterval = null; }
+      breathRunning = false;
+      document.getElementById('btnToggleBreath').textContent = 'Başlat';
+      document.getElementById('breathPhase').textContent = 'Hazır';
+      document.getElementById('breathTimer').textContent = '4 sn';
+      document.getElementById('breathCircle').className = 'breath-circle w-36 h-36 rounded-full bg-sky-500/10 border-4 border-sky-400 flex flex-col items-center justify-center text-center shadow-inner';
+    }
+    function openBreathModal() {
+      document.getElementById('breathModal').classList.remove('hidden');
+      document.getElementById('breathModal').classList.add('flex');
+    }
+    function closeBreathModal() {
+      stopBreath();
+      document.getElementById('breathModal').classList.add('hidden');
+      document.getElementById('breathModal').classList.remove('flex');
+    }
+    document.getElementById('btnBreathModal').addEventListener('click', openBreathModal);
+    document.getElementById('btnCloseBreath').addEventListener('click', closeBreathModal);
+    document.getElementById('btnToggleBreath').addEventListener('click', () => {
+      if (breathRunning) { stopBreath(); return; }
+      breathRunning = true;
+      document.getElementById('btnToggleBreath').textContent = 'Durdur';
+      let phaseIdx = 0;
+      let remaining = breathPhases[0].seconds;
+      const applyPhase = () => {
+        const ph = breathPhases[phaseIdx];
+        document.getElementById('breathPhase').textContent = ph.label;
+        document.getElementById('breathTimer').textContent = `${remaining} sn`;
+        document.getElementById('breathCircle').className = `breath-circle w-36 h-36 rounded-full border-4 flex flex-col items-center justify-center text-center shadow-inner ${ph.bg} ${ph.scale}`;
+      };
+      applyPhase();
+      breathInterval = setInterval(() => {
+        remaining -= 1;
+        if (remaining <= 0) { phaseIdx = (phaseIdx + 1) % breathPhases.length; remaining = breathPhases[phaseIdx].seconds; }
+        applyPhase();
+      }, 1000);
+    });
+
+    // Room Modal
+    function openRoomModal() {
+      document.getElementById('inputRoomCode').value = currentRoomCode;
+      const cfg = getActiveFirebaseConfig();
+      document.getElementById('inputFirebaseJson').value = cfg ? JSON.stringify(cfg, null, 2) : '';
+      document.getElementById('roomModal').classList.remove('hidden');
+      document.getElementById('roomModal').classList.add('flex');
+    }
+    function closeRoomModal() {
+      document.getElementById('roomModal').classList.add('hidden');
+      document.getElementById('roomModal').classList.remove('flex');
+    }
+    document.getElementById('btnRoomModal').addEventListener('click', openRoomModal);
+    document.getElementById('btnCloseRoom').addEventListener('click', closeRoomModal);
+    document.getElementById('btnCancelRoom').addEventListener('click', closeRoomModal);
+    document.getElementById('btnGenerateRoom').addEventListener('click', () => {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      document.getElementById('inputRoomCode').value = code;
+    });
+    document.getElementById('btnCopyRoom').addEventListener('click', () => {
+      const val = document.getElementById('inputRoomCode').value.trim().toUpperCase() || currentRoomCode;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(val).then(() => showToast(`Oda kodu kopyalandı: ${val}`, 'emerald')).catch(() => fallbackCopy(val));
+      } else { fallbackCopy(val); }
+    });
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast(`Oda kodu kopyalandı: ${text}`, 'emerald'); } catch (e) {}
+      ta.remove();
+    }
+    document.getElementById('btnSaveRoom').addEventListener('click', () => {
+      const newCode = (document.getElementById('inputRoomCode').value.trim() || 'NEFES1').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+      currentRoomCode = newCode || 'NEFES1';
+      try { localStorage.setItem(ROOM_STORAGE_KEY, currentRoomCode); } catch (e) {}
+      const rawJson = document.getElementById('inputFirebaseJson').value.trim();
+      if (rawJson) {
+        try {
+          const parsed = JSON.parse(rawJson);
+          if (!parsed.projectId || !parsed.apiKey) { showToast('JSON içinde apiKey ve projectId alanları bulunmalı.', 'rose'); return; }
+          localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(parsed));
+        } catch (e) { showToast('Geçersiz JSON formatı.', 'rose'); return; }
+      }
+      isInitialRemoteLoad = true;
+      connectToRoom();
+      closeRoomModal();
+      showToast(`Oda güncellendi: ${currentRoomCode}`, 'emerald');
+    });
+
+    // Notification Modal
+    function updateNotifPermText() {
+      const el = document.getElementById('notifPermStatus');
+      const btn = document.getElementById('btnRequestNotifPerm');
+      if (!('Notification' in window)) {
+        el.textContent = 'Bu tarayıcı web bildirimlerini desteklemiyor.';
+        btn.classList.add('hidden');
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        el.textContent = 'İzin verildi — bildirimler aktif.';
+        btn.textContent = 'Aktif'; btn.disabled = true;
+        btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 shrink-0';
+      } else if (Notification.permission === 'denied') {
+        el.textContent = 'Engellendi — tarayıcı ayarlarından izin verebilirsiniz.';
+        btn.textContent = 'Engelli'; btn.disabled = true;
+        btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/20 text-rose-300 shrink-0';
+      } else {
+        el.textContent = 'Henüz izin verilmedi.';
+        btn.textContent = 'İzin Ver'; btn.disabled = false;
+        btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer shrink-0';
+      }
+    }
+    function openNotifModal() {
+      document.getElementById('chkNotifSmoke').checked = notifPrefs.smoke;
+      document.getElementById('chkNotifHourly').checked = notifPrefs.hourly;
+      updateNotifPermText();
+      document.getElementById('notifModal').classList.remove('hidden');
+      document.getElementById('notifModal').classList.add('flex');
+    }
+    function closeNotifModal() {
+      document.getElementById('notifModal').classList.add('hidden');
+      document.getElementById('notifModal').classList.remove('flex');
+    }
+    document.getElementById('btnNotifModal').addEventListener('click', openNotifModal);
+    document.getElementById('btnCloseNotif').addEventListener('click', closeNotifModal);
+    document.getElementById('btnRequestNotifPerm').addEventListener('click', () => {
+      if ('Notification' in window) {
+        Notification.requestPermission().then(() => {
+          updateNotifPermText();
+          if (Notification.permission === 'granted') sendAppNotification('Nefes Bildirimleri Aktif', 'Artık kayıt ve saat başı uyarıları alacaksınız.', 'emerald');
+        }).catch(() => {});
+      }
+    });
+    document.getElementById('btnTestNotif').addEventListener('click', () => {
+      sendAppNotification('Nefes Test Bildirimi', 'Bildirim sisteminiz hazır!', 'emerald');
+    });
+    document.getElementById('btnSaveNotif').addEventListener('click', () => {
+      notifPrefs.smoke = document.getElementById('chkNotifSmoke').checked;
+      notifPrefs.hourly = document.getElementById('chkNotifHourly').checked;
+      try { localStorage.setItem(NOTIF_PREFS_KEY, JSON.stringify(notifPrefs)); } catch (e) {}
+      closeNotifModal();
+      showToast('Bildirim tercihleri kaydedildi.', 'emerald');
+    });
+
+    // Settings Modal
+    function openSettingsModal() {
+      const p1 = state.players[0];
+      const p2 = state.players[1];
+      document.getElementById('inputP1Name').value = p1.name;
+      document.getElementById('inputP1Target').value = p1.dailyTarget;
+      document.getElementById('inputP1Baseline').value = p1.baselineDaily;
+      document.getElementById('inputP1RewardTitle').value = p1.rewardTitle || 'Kişisel Ödül';
+      document.getElementById('inputP1RewardGoal').value = p1.rewardGoal || 1000;
+
+      document.getElementById('inputP2Name').value = p2.name;
+      document.getElementById('inputP2Target').value = p2.dailyTarget;
+      document.getElementById('inputP2Baseline').value = p2.baselineDaily;
+      document.getElementById('inputP2RewardTitle').value = p2.rewardTitle || 'Kişisel Ödül';
+      document.getElementById('inputP2RewardGoal').value = p2.rewardGoal || 1000;
+
+      document.getElementById('inputStickPrice').value = state.stickPrice;
+      document.getElementById('settingsModal').classList.remove('hidden');
+      document.getElementById('settingsModal').classList.add('flex');
+    }
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+      document.getElementById('settingsModal').classList.remove('flex');
+    }
+    document.getElementById('btnSettingsModal').addEventListener('click', openSettingsModal);
+    document.getElementById('btnCloseSettings').addEventListener('click', closeSettingsModal);
+    document.getElementById('btnCancelSettings').addEventListener('click', closeSettingsModal);
+    document.getElementById('settingsForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.players[0].name = document.getElementById('inputP1Name').value.trim() || 'Sen';
+      state.players[0].dailyTarget = Math.max(0, parseInt(document.getElementById('inputP1Target').value, 10) || 15);
+      state.players[0].baselineDaily = Math.max(1, parseInt(document.getElementById('inputP1Baseline').value, 10) || 20);
+      state.players[0].rewardTitle = document.getElementById('inputP1RewardTitle').value.trim() || 'Kişisel Ödül';
+      state.players[0].rewardGoal = Math.max(10, parseInt(document.getElementById('inputP1RewardGoal').value, 10) || 1000);
+
+      state.players[1].name = document.getElementById('inputP2Name').value.trim() || 'Arkadaşın';
+      state.players[1].dailyTarget = Math.max(0, parseInt(document.getElementById('inputP2Target').value, 10) || 15);
+      state.players[1].baselineDaily = Math.max(1, parseInt(document.getElementById('inputP2Baseline').value, 10) || 20);
+      state.players[1].rewardTitle = document.getElementById('inputP2RewardTitle').value.trim() || 'Kişisel Ödül';
+      state.players[1].rewardGoal = Math.max(10, parseInt(document.getElementById('inputP2RewardGoal').value, 10) || 1000);
+
+      state.stickPrice = Math.max(0.5, parseFloat(document.getElementById('inputStickPrice').value) || 4);
+      saveState();
+      renderAll();
+      closeSettingsModal();
+      showToast('Ayarlar güncellendi.', 'emerald');
+    });
+
+    document.getElementById('btnResetConfirmOpen').addEventListener('click', () => {
+      document.getElementById('resetConfirmModal').classList.remove('hidden');
+      document.getElementById('resetConfirmModal').classList.add('flex');
+    });
+    document.getElementById('btnResetCancel').addEventListener('click', () => {
+      document.getElementById('resetConfirmModal').classList.add('hidden');
+      document.getElementById('resetConfirmModal').classList.remove('flex');
+    });
+    document.getElementById('btnResetExecute').addEventListener('click', () => {
+      state = createDefaultState();
+      saveState();
+      renderAll();
+      document.getElementById('resetConfirmModal').classList.add('hidden');
+      document.getElementById('resetConfirmModal').classList.remove('flex');
+      closeSettingsModal();
+      showToast('Veriler 4 Aralık başlangıcına sıfırlandı.', 'sky');
+    });
+
+    // Hourly Reminder + Midnight TSİ Rollover Check
+    function checkTimers() {
+      const rolled = rolloverIfNewIstanbulDay(true);
+      if (rolled) {
+        renderAll();
+        sendAppNotification('Yeni Gün Başladı (TSİ 00:00)', 'İkinize de günlük 15 sigara hakkı tanımlandı!', 'emerald');
+      }
+      if (!notifPrefs.hourly) return;
+      const now = new Date();
+      const { hour: h, minute: m } = getIstanbulTimeParts(now);
+      const inWindow = (h >= 12 && h <= 23) || h === 0;
+      if (inWindow && m === 0) {
+        const key = `${getIstanbulDateStr(now)}-${h}`;
+        if (lastHourlyNotifKey !== key) {
+          lastHourlyNotifKey = key;
+          const hh = String(h).padStart(2, '0');
+          sendAppNotification(`Saat ${hh}:00 — Sigara Zamanı`, 'İstersen 1 sigara içebilir ya da pas geçip +1 İrade Puanı kazanabilirsin!', 'emerald');
+        }
+      }
+    }
+    setInterval(checkTimers, 15000);
+
+    // Init
+    rolloverIfNewIstanbulDay(false);
+    document.getElementById('todayDateLabel').textContent = new Date().toLocaleDateString('tr-TR', {
+      timeZone: 'Europe/Istanbul',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    });
+    updateSyncUI();
+    renderAll();
+    connectToRoom();
+    setInterval(() => {
+      renderKPIs();
+      renderPlayers();
+      renderRecoveryTimeline();
+      if (window.lucide) window.lucide.createIcons();
+    }, 30000);
+  </script>
+</body>
+</html>
