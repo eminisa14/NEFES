@@ -33,12 +33,11 @@
   </style>
 </head>
 <body class="min-h-screen antialiased bg-zinc-950 text-zinc-100 selection:bg-emerald-500/30 selection:text-emerald-200">
-  <!-- Toast Container -->
   <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
   <!-- Minimalist Header -->
   <header class="border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur-md sticky top-0 z-30">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-zinc-950 flex items-center justify-center shrink-0 shadow-lg shadow-emerald-500/20">
           <i data-lucide="wind" class="w-5 h-5"></i>
@@ -46,7 +45,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 class="text-base sm:text-lg font-bold tracking-tight text-white truncate">Nefes</h1>
-            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-800 text-zinc-400 border border-zinc-700">4 Aralık</span>
+            <span id="quitCountdownBadge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"></span>
           </div>
           <p class="text-[11px] text-zinc-400 truncate">İkili Sigara Bırakma Takipçisi</p>
         </div>
@@ -55,8 +54,7 @@
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <button id="btnRoomModal" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium bg-zinc-900 text-zinc-200 hover:bg-zinc-800 border border-zinc-800 transition cursor-pointer">
           <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
-          <span class="hidden xs:inline">Oda:</span>
-          <strong id="headerRoomCode" class="font-mono text-emerald-400">NEFES1</strong>
+          <strong id="headerRoomCode" class="font-mono text-emerald-400">NEFES</strong>
         </button>
         <button id="btnNotifModal" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium bg-zinc-900 text-zinc-200 hover:bg-zinc-800 border border-zinc-800 transition cursor-pointer" title="Bildirimler">
           <i data-lucide="bell" class="w-4 h-4 text-amber-400"></i>
@@ -74,14 +72,20 @@
   </header>
 
   <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-    <!-- Subtle Status + View Switcher Bar -->
+    <!-- Status + Identity + View Switcher Bar -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div class="bg-zinc-900/60 border border-zinc-800/80 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3 text-xs text-zinc-400 flex-1">
+      <div class="bg-zinc-900/60 border border-zinc-800/80 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400 flex-1">
         <div class="flex items-center gap-2 min-w-0">
           <i data-lucide="radio" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
           <span id="syncBannerText" class="truncate">Bağlanıyor...</span>
         </div>
-        <span id="todayDateLabel" class="text-zinc-300 font-medium shrink-0"></span>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btnSwitchIdentity" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] font-medium border border-zinc-700 transition cursor-pointer" title="Bu cihazın sahibini değiştir">
+            <i data-lucide="user-check" class="w-3 h-3 text-emerald-400"></i>
+            <span id="identityBadgeLabel">Ben: Sen</span>
+          </button>
+          <span id="todayDateLabel" class="text-zinc-300 font-medium hidden sm:inline"></span>
+        </div>
       </div>
 
       <!-- Segmented Tabs -->
@@ -99,14 +103,12 @@
 
     <!-- VIEW 1: CLEAN HOME SCREEN -->
     <div id="viewHome" class="space-y-5">
-      <!-- Two-Player Live Cards -->
       <section id="playersGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5"></section>
 
-      <!-- Subtle Link to Details -->
       <button id="btnGoDetails" type="button" class="w-full bg-zinc-900/50 hover:bg-zinc-900 border border-zinc-800/80 rounded-2xl px-5 py-3.5 flex items-center justify-between text-xs sm:text-sm text-zinc-300 transition cursor-pointer">
         <span class="flex items-center gap-2.5">
           <i data-lucide="sparkles" class="w-4 h-4 text-emerald-400"></i>
-          <span>İyileşme çizelgesi, grafikler, yoğun saatler ve tetikleyici analizini gör</span>
+          <span>İyileşme çizelgesi, haftalık özet, rozetler, grafikler ve tetikleyicileri gör</span>
         </span>
         <i data-lucide="arrow-right" class="w-4 h-4 text-zinc-400"></i>
       </button>
@@ -131,7 +133,7 @@
             <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
           </div>
           <div id="kpiAvoided" class="text-2xl font-bold text-emerald-400 tracking-tight">0 dal</div>
-          <p class="text-[11px] text-zinc-500 mt-1">4 Aralık'tan itibaren</p>
+          <p class="text-[11px] text-zinc-500 mt-1">Aktif günler bazlı</p>
         </div>
 
         <div class="bg-zinc-900/70 rounded-2xl border border-zinc-800/80 p-4">
@@ -150,6 +152,31 @@
           </div>
           <div id="kpiWillpower" class="text-2xl font-bold text-violet-400 tracking-tight">0 puan</div>
           <p id="kpiBestLeader" class="text-[11px] text-zinc-500 mt-1">Sen: 0 • Arkadaşın: 0</p>
+        </div>
+      </section>
+
+      <!-- Weekly Summary & Badges -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+        <div class="bg-zinc-900/70 rounded-2xl border border-zinc-800/80 p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-semibold text-white">Haftalık Özet (Son 7 Gün)</h2>
+              <p class="text-xs text-zinc-500">Hedef uyumu, seri ve toplam atlatılan krizler</p>
+            </div>
+            <i data-lucide="calendar-check" class="w-4 h-4 text-emerald-400"></i>
+          </div>
+          <div id="weeklySummaryBox" class="grid grid-cols-2 gap-3 text-xs"></div>
+        </div>
+
+        <div class="bg-zinc-900/70 rounded-2xl border border-zinc-800/80 p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-semibold text-white">Ortak Rozetler</h2>
+              <p class="text-xs text-zinc-500">Süreç içinde açılan başarılar</p>
+            </div>
+            <i data-lucide="trophy" class="w-4 h-4 text-amber-400"></i>
+          </div>
+          <div id="badgesGrid" class="flex flex-wrap gap-2"></div>
         </div>
       </section>
 
@@ -198,22 +225,18 @@
           </div>
         </div>
 
-        <!-- Live Activity Feed -->
         <div class="bg-zinc-900/70 rounded-2xl border border-zinc-800/80 p-5 flex flex-col">
           <div class="flex items-center justify-between mb-4">
             <div>
               <h2 class="text-sm font-semibold text-white">Anlık Akış</h2>
-              <p class="text-xs text-zinc-500">Canlı kayıt ve irade puanları</p>
+              <p class="text-xs text-zinc-500">Canlı kayıtlar ve atlatılan krizler</p>
             </div>
-            <button id="btnClearFeed" type="button" class="text-xs font-medium text-zinc-500 hover:text-zinc-300 transition cursor-pointer">
-              Temizle
-            </button>
           </div>
           <div id="activityFeed" class="space-y-2 overflow-y-auto max-h-64 pr-1"></div>
         </div>
       </section>
 
-      <!-- Peak Hours + Per-Person Triggers -->
+      <!-- Peak Hours + Per-Person Triggers & Resisted Cravings -->
       <section class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
         <div class="lg:col-span-2 bg-zinc-900/70 rounded-2xl border border-zinc-800/80 p-5">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -241,15 +264,12 @@
           </div>
         </div>
 
-        <!-- Per-Person Trigger Breakdown -->
         <div class="bg-zinc-900/70 rounded-2xl border border-zinc-800/80 p-5 flex flex-col">
-          <div class="flex items-center justify-between gap-2 mb-4">
-            <div>
-              <h2 class="text-sm font-semibold text-white">Tetikleyici Analizi</h2>
-              <p class="text-xs text-zinc-500">Kişi bazlı içme nedenleri</p>
-            </div>
+          <div class="mb-3">
+            <h2 class="text-sm font-semibold text-white">Tetikleyici Analizi</h2>
+            <p class="text-xs text-zinc-500">İçilenler ve atlatılan krizler</p>
           </div>
-          <div class="inline-flex rounded-xl bg-zinc-950 p-1 border border-zinc-800 mb-4 self-start">
+          <div class="inline-flex rounded-xl bg-zinc-950 p-1 border border-zinc-800 mb-3 self-start">
             <button id="btnTrigP1" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-emerald-500/20 text-emerald-300">Sen</button>
             <button id="btnTrigP2" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer text-zinc-400 hover:text-zinc-200">Arkadaşın</button>
             <button id="btnTrigAll" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer text-zinc-400 hover:text-zinc-200">Tümü</button>
@@ -260,13 +280,13 @@
     </div>
   </main>
 
-  <!-- Trigger Selection Modal -->
+  <!-- Trigger Selection Modal (used for both +1 Smoke and +1 Willpower) -->
   <div id="triggerModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
     <div class="bg-zinc-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-zinc-800 space-y-4">
       <div class="flex items-center justify-between">
         <div>
-          <h3 class="text-base font-bold text-white">Neden Sigara İçildi?</h3>
-          <p id="triggerModalSubtitle" class="text-xs text-zinc-400">Tetikleyici seçerek +1 kaydet</p>
+          <h3 id="triggerModalTitle" class="text-base font-bold text-white">Neden Sigara İçildi?</h3>
+          <p id="triggerModalSubtitle" class="text-xs text-zinc-400">Tetikleyici seçerek kaydet</p>
         </div>
         <button id="btnCloseTrigger" type="button" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 cursor-pointer">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -277,7 +297,7 @@
 
       <div class="pt-2 border-t border-zinc-800 flex justify-end">
         <button id="btnTriggerSkip" type="button" class="px-4 py-2 rounded-xl text-xs font-medium text-zinc-400 hover:bg-zinc-800 cursor-pointer">
-          Sebep Seçmeden +1 Ekle
+          Sebep Seçmeden Kaydet
         </button>
       </div>
     </div>
@@ -311,7 +331,7 @@
       <div class="flex items-center justify-between">
         <div>
           <h3 class="text-base font-bold text-white">Ortak Oda &amp; Bulut Senkronizasyonu</h3>
-          <p class="text-xs text-zinc-400">Aynı oda kodunu giren iki cihaz verileri anlık paylaşır.</p>
+          <p class="text-xs text-zinc-400">Tahmin edilemeyen rastgele bir oda kodu kullanmanız önerilir.</p>
         </div>
         <button id="btnCloseRoom" type="button" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 cursor-pointer">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -321,10 +341,11 @@
       <div class="space-y-3 p-4 rounded-xl bg-zinc-950/60 border border-zinc-800">
         <label for="inputRoomCode" class="block text-xs font-semibold text-zinc-300">Ortak Oda Kodu</label>
         <div class="flex items-center gap-2">
-          <input id="inputRoomCode" type="text" maxlength="16" class="flex-1 px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-700 text-white text-sm font-mono uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="NEFES1" />
+          <input id="inputRoomCode" type="text" maxlength="20" class="flex-1 px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-700 text-white text-sm font-mono uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           <button id="btnGenerateRoom" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold bg-zinc-800 border border-zinc-700 hover:bg-zinc-700 text-zinc-200 cursor-pointer">Yeni Üret</button>
           <button id="btnCopyRoom" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">Kopyala</button>
         </div>
+        <p class="text-[11px] text-amber-400/90">Not: Firebase test modu kuralları 30 gün sonunda kapanır (Rules sekmesinden kontrol edin).</p>
       </div>
 
       <div class="space-y-2">
@@ -345,7 +366,7 @@
       <div class="flex items-center justify-between">
         <div>
           <h3 class="text-base font-bold text-white">Bildirim Ayarları</h3>
-          <p class="text-xs text-zinc-400">Anlık sigara ve saatlik hatırlatma bildirimleri</p>
+          <p class="text-xs text-zinc-400">Arkadaşın kayıt eklediğinde ve saat başlarında uyarı</p>
         </div>
         <button id="btnCloseNotif" type="button" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 cursor-pointer">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -364,16 +385,16 @@
         <label class="flex items-start gap-3 p-3 rounded-xl border border-zinc-800 bg-zinc-950/40 hover:bg-zinc-800/40 cursor-pointer">
           <input id="chkNotifSmoke" type="checkbox" class="mt-0.5 w-4 h-4 accent-emerald-500 rounded" />
           <div>
-            <p class="text-sm font-semibold text-zinc-100">Her sigara içildiğinde bildir</p>
-            <p class="text-xs text-zinc-400">Sen veya arkadaşın +1 sigara eklediğinde uyarı gönderir.</p>
+            <p class="text-sm font-semibold text-zinc-100">Arkadaşım sigara eklediğinde bildir</p>
+            <p class="text-xs text-zinc-400">Yalnızca diğer kişinin yeni kayıtlarında bildirim gönderir (geri almada ve kendi kaydında göndermez).</p>
           </div>
         </label>
 
         <label class="flex items-start gap-3 p-3 rounded-xl border border-zinc-800 bg-zinc-950/40 hover:bg-zinc-800/40 cursor-pointer">
           <input id="chkNotifHourly" type="checkbox" class="mt-0.5 w-4 h-4 accent-emerald-500 rounded" />
           <div>
-            <p class="text-sm font-semibold text-zinc-100">Saatlik hatırlatıcı (12:00 – 00:00)</p>
-            <p class="text-xs text-zinc-400">12:00 ile 00:00 arasında her saat başı bildirim gönderir.</p>
+            <p class="text-sm font-semibold text-zinc-100">Saatlik motivasyon (12:00 – 00:00)</p>
+            <p class="text-xs text-zinc-400">12:00 – 00:00 arası saat başlarında "Bu saati atlayabilir misin?" hatırlatması yapar.</p>
           </div>
         </label>
       </div>
@@ -415,7 +436,7 @@
   <div id="settingsModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
     <div class="bg-zinc-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-zinc-800 space-y-5 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-white">Kişisel &amp; Ortak Ayarlar</h3>
+        <h3 class="text-base font-bold text-white">Kişisel &amp; Plan Ayarları</h3>
         <button id="btnCloseSettings" type="button" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 cursor-pointer">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
@@ -430,7 +451,7 @@
               <input id="inputP1Name" type="text" required maxlength="20" class="w-full px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
             </div>
             <div>
-              <label for="inputP1Target" class="block text-xs font-medium text-zinc-300 mb-1">Günlük Hak (adet)</label>
+              <label for="inputP1Target" class="block text-xs font-medium text-zinc-300 mb-1">Başlangıç Hakkı (adet)</label>
               <input id="inputP1Target" type="number" min="0" max="60" required class="w-full px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
             </div>
             <div>
@@ -439,7 +460,7 @@
             </div>
             <div>
               <label for="inputP1RewardTitle" class="block text-xs font-medium text-zinc-300 mb-1">Kişisel Ödül Adı</label>
-              <input id="inputP1RewardTitle" type="text" maxlength="32" placeholder="Örn: Kulaklık" class="w-full px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <input id="inputP1RewardTitle" type="text" maxlength="32" class="w-full px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
             </div>
             <div>
               <label for="inputP1RewardGoal" class="block text-xs font-medium text-zinc-300 mb-1">Ödül Hedefi (₺)</label>
@@ -454,7 +475,7 @@
               <input id="inputP2Name" type="text" required maxlength="20" class="w-full px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
             </div>
             <div>
-              <label for="inputP2Target" class="block text-xs font-medium text-zinc-300 mb-1">Günlük Hak (adet)</label>
+              <label for="inputP2Target" class="block text-xs font-medium text-zinc-300 mb-1">Başlangıç Hakkı (adet)</label>
               <input id="inputP2Target" type="number" min="0" max="60" required class="w-full px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
             </div>
             <div>
@@ -463,7 +484,7 @@
             </div>
             <div>
               <label for="inputP2RewardTitle" class="block text-xs font-medium text-zinc-300 mb-1">Kişisel Ödül Adı</label>
-              <input id="inputP2RewardTitle" type="text" maxlength="32" placeholder="Örn: Forma" class="w-full px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+              <input id="inputP2RewardTitle" type="text" maxlength="32" class="w-full px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
             </div>
             <div>
               <label for="inputP2RewardGoal" class="block text-xs font-medium text-zinc-300 mb-1">Ödül Hedefi (₺)</label>
@@ -472,17 +493,36 @@
           </div>
         </div>
 
-        <div>
-          <label for="inputStickPrice" class="block text-xs font-medium text-zinc-300 mb-1">Tek Dal Sigara Fiyatı (₺ / adet)</label>
-          <input id="inputStickPrice" type="number" min="0.5" max="100" step="0.25" required class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="inputStickPrice" class="block text-xs font-medium text-zinc-300 mb-1">Tek Dal Fiyatı (₺)</label>
+            <input id="inputStickPrice" type="number" min="0.5" max="100" step="0.25" required class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="inputTaperDays" class="block text-xs font-medium text-zinc-300 mb-1">Azaltma (Her X günde -1)</label>
+            <input id="inputTaperDays" type="number" min="0" max="30" required class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="inputQuitDate" class="block text-xs font-medium text-zinc-300 mb-1">Bırakma Tarihi</label>
+            <input id="inputQuitDate" type="date" class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-zinc-800">
-          <button id="btnResetConfirmOpen" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-400 hover:bg-rose-500/10 transition cursor-pointer">4 Aralık Başlangıcına Sıfırla</button>
+        <!-- Backup & Safe Personal Reset -->
+        <div class="p-3 rounded-xl bg-zinc-950/70 border border-zinc-800 flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
-            <button id="btnCancelSettings" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-zinc-400 hover:bg-zinc-800 transition cursor-pointer">İptal</button>
-            <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer">Kaydet</button>
+            <button id="btnExportJson" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer">JSON Dışa Aktar</button>
+            <label class="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer">
+              <span>JSON İçe Aktar</span>
+              <input id="inputImportJson" type="file" accept=".json,application/json" class="hidden" />
+            </label>
           </div>
+          <button id="btnResetConfirmOpen" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-400 hover:bg-rose-500/10 cursor-pointer">Sadece Kendi Verimi Sıfırla</button>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-zinc-800">
+          <button id="btnCancelSettings" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-zinc-400 hover:bg-zinc-800 cursor-pointer">İptal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">Kaydet</button>
         </div>
       </form>
     </div>
@@ -491,8 +531,8 @@
   <!-- Reset Confirmation Modal -->
   <div id="resetConfirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
     <div class="bg-zinc-900 rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-zinc-800 space-y-4">
-      <h3 class="text-base font-bold text-white">Veriler Sıfırlansın mı?</h3>
-      <p class="text-sm text-zinc-400">Tüm sayaçlar, saatlik yoğunluk, tetikleyiciler ve irade puanları 4 Aralık başlangıç durumuna sıfırlanacak.</p>
+      <h3 class="text-base font-bold text-white">Kendi Verilerin Sıfırlansın mı?</h3>
+      <p id="resetConfirmDesc" class="text-sm text-zinc-400">Yalnızca seçili aktif profilin kayıtları silinecek; arkadaşının verilerine dokunulmayacak.</p>
       <div class="flex items-center justify-end gap-2">
         <button id="btnResetCancel" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-zinc-400 hover:bg-zinc-800 cursor-pointer">Vazgeç</button>
         <button id="btnResetExecute" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer">Evet, Sıfırla</button>
@@ -502,8 +542,10 @@
 
   <script>
     const JOURNEY_START_DATE = '2026-12-04';
-    const STORAGE_KEY = 'nefes_quit_tracker_v4';
+    const EVENTS_STORAGE_KEY = 'nefes_events_v5';
+    const META_STORAGE_KEY = 'nefes_meta_v5';
     const ROOM_STORAGE_KEY = 'nefes_room_code_v1';
+    const IDENTITY_STORAGE_KEY = 'nefes_my_identity_v1';
     const FB_CONFIG_KEY = 'nefes_firebase_config_v1';
     const NOTIF_PREFS_KEY = 'nefes_notif_prefs_v1';
 
@@ -537,6 +579,13 @@
       messagingSenderId: "329299092583",
       appId: "1:329299092583:web:f5f092219b1361780c20c2"
     };
+
+    function randomRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = 'NF';
+      for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
 
     function getIstanbulDateStr(dateObj = new Date()) {
       try {
@@ -572,97 +621,59 @@
       return Math.max(1, (24 * 60) - (hour * 60 + minute));
     }
 
-    function empty24Hours() {
-      return Array.from({ length: 24 }, () => 0);
+    function daysBetweenISO(startIso, endIso) {
+      const a = new Date(`${startIso}T00:00:00Z`).getTime();
+      const b = new Date(`${endIso}T00:00:00Z`).getTime();
+      return Math.floor((b - a) / 86400000);
     }
 
-    function createDefaultState() {
-      const today = getIstanbulDateStr();
+    function createDefaultMeta() {
       return {
-        version: 4,
-        journeyStartDate: JOURNEY_START_DATE,
-        activeDate: today < JOURNEY_START_DATE ? JOURNEY_START_DATE : today,
-        stickPrice: 4,
-        players: [
-          {
-            id: 'p1',
-            name: 'Sen',
-            color: 'emerald',
-            todayCount: 0,
-            dailyTarget: 15,
-            baselineDaily: 20,
-            willpower: 0,
-            rewardTitle: 'Kişisel Ödül',
-            rewardGoal: 1000,
-            lastSmokeAt: null,
-            loggedEvents: []
-          },
-          {
-            id: 'p2',
-            name: 'Arkadaşın',
-            color: 'sky',
-            todayCount: 0,
-            dailyTarget: 15,
-            baselineDaily: 20,
-            willpower: 0,
-            rewardTitle: 'Kişisel Ödül',
-            rewardGoal: 1000,
-            lastSmokeAt: null,
-            loggedEvents: []
-          }
-        ],
-        historyByDate: {},
-        hourlyCounts: { p1: empty24Hours(), p2: empty24Hours() },
-        triggerCounts: { p1: {}, p2: {} },
-        feed: []
+        config: {
+          stickPrice: 4,
+          taperEveryDays: 0,
+          quitDate: '2026-12-31'
+        },
+        players: {
+          p1: { name: 'Sen', color: 'emerald', dailyTarget: 15, baselineDaily: 20, rewardTitle: 'Kişisel Ödül', rewardGoal: 1000 },
+          p2: { name: 'Arkadaşın', color: 'sky', dailyTarget: 15, baselineDaily: 20, rewardTitle: 'Kişisel Ödül', rewardGoal: 1000 }
+        }
       };
     }
 
-    function normalizeState(raw) {
-      if (!raw || raw.journeyStartDate !== JOURNEY_START_DATE || !Array.isArray(raw.players) || raw.players.length !== 2) {
-        return createDefaultState();
-      }
-      const p1Hours = Array.isArray(raw.hourlyCounts?.p1) && raw.hourlyCounts.p1.length === 24 ? raw.hourlyCounts.p1 : empty24Hours();
-      const p2Hours = Array.isArray(raw.hourlyCounts?.p2) && raw.hourlyCounts.p2.length === 24 ? raw.hourlyCounts.p2 : empty24Hours();
-      const trigP1 = raw.triggerCounts && raw.triggerCounts.p1 && typeof raw.triggerCounts.p1 === 'object' ? raw.triggerCounts.p1 : {};
-      const trigP2 = raw.triggerCounts && raw.triggerCounts.p2 && typeof raw.triggerCounts.p2 === 'object' ? raw.triggerCounts.p2 : {};
-
-      return {
-        version: 4,
-        journeyStartDate: JOURNEY_START_DATE,
-        activeDate: raw.activeDate || getIstanbulDateStr(),
-        stickPrice: Number.isFinite(raw.stickPrice) ? raw.stickPrice : 4,
-        players: raw.players.map((p, idx) => ({
-          id: p.id || (idx === 0 ? 'p1' : 'p2'),
-          name: p.name || (idx === 0 ? 'Sen' : 'Arkadaşın'),
-          color: p.color || (idx === 0 ? 'emerald' : 'sky'),
-          todayCount: Number.isFinite(p.todayCount) ? p.todayCount : 0,
-          dailyTarget: Number.isFinite(p.dailyTarget) ? p.dailyTarget : 15,
-          baselineDaily: Number.isFinite(p.baselineDaily) ? p.baselineDaily : 20,
-          willpower: Number.isFinite(p.willpower) ? p.willpower : 0,
-          rewardTitle: p.rewardTitle || 'Kişisel Ödül',
-          rewardGoal: Number.isFinite(p.rewardGoal) && p.rewardGoal > 0 ? p.rewardGoal : 1000,
-          lastSmokeAt: p.lastSmokeAt || null,
-          loggedEvents: Array.isArray(p.loggedEvents) ? p.loggedEvents : []
-        })),
-        historyByDate: raw.historyByDate || {},
-        hourlyCounts: { p1: p1Hours, p2: p2Hours },
-        triggerCounts: { p1: trigP1, p2: trigP2 },
-        feed: Array.isArray(raw.feed) ? raw.feed : []
-      };
-    }
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return normalizeState(JSON.parse(raw));
-      } catch (e) {}
-      return createDefaultState();
-    }
-
-    let currentRoomCode = 'NEFES1';
+    let eventsMap = {};
+    let meta = createDefaultMeta();
     try {
-      currentRoomCode = (localStorage.getItem(ROOM_STORAGE_KEY) || 'NEFES1').toUpperCase();
+      const rawEv = localStorage.getItem(EVENTS_STORAGE_KEY);
+      if (rawEv) eventsMap = JSON.parse(rawEv) || {};
+      const rawMeta = localStorage.getItem(META_STORAGE_KEY);
+      if (rawMeta) {
+        const pm = JSON.parse(rawMeta);
+        if (pm && pm.players && pm.players.p1 && pm.players.p2) {
+          meta = {
+            config: { ...createDefaultMeta().config, ...(pm.config || {}) },
+            players: {
+              p1: { ...createDefaultMeta().players.p1, ...pm.players.p1 },
+              p2: { ...createDefaultMeta().players.p2, ...pm.players.p2 }
+            }
+          };
+        }
+      }
+    } catch (e) {}
+
+    let currentRoomCode = '';
+    try {
+      currentRoomCode = (localStorage.getItem(ROOM_STORAGE_KEY) || '').toUpperCase();
+    } catch (e) {}
+    if (!currentRoomCode) {
+      currentRoomCode = randomRoomCode();
+      try { localStorage.setItem(ROOM_STORAGE_KEY, currentRoomCode); } catch (e) {}
+    }
+
+    let myIdentity = 'p1';
+    try {
+      const savedId = localStorage.getItem(IDENTITY_STORAGE_KEY);
+      if (savedId === 'p1' || savedId === 'p2') myIdentity = savedId;
     } catch (e) {}
 
     let notifPrefs = { smoke: true, hourly: true };
@@ -674,97 +685,201 @@
       }
     } catch (e) {}
 
-    let state = loadState();
     let activeTab = 'home';
-    let selectedRecoveryPlayerId = 'p1';
-    let selectedTriggerFilter = 'p1';
-    let pendingTriggerPlayerId = null;
+    let selectedRecoveryPlayerId = myIdentity;
+    let selectedTriggerFilter = myIdentity;
+    let pendingModalMode = null; // 'smoke' | 'willpower'
+    let pendingModalPlayerId = null;
     let weeklyChartInstance = null;
+
     let realtimeDb = null;
-    let currentRoomRef = null;
-    let currentRoomListener = null;
+    let eventsRef = null;
+    let metaRef = null;
     let isRemoteConnected = false;
-    let isInitialRemoteLoad = true;
-    let lastSeenFeedId = null;
+    let initialEventsLoaded = false;
+    let knownEventKeys = new Set();
+    let lastKnownDateTR = getIstanbulDateStr();
     let lastHourlyNotifKey = '';
 
-    function switchTab(tab) {
-      activeTab = tab;
-      const vHome = document.getElementById('viewHome');
-      const vDetails = document.getElementById('viewDetails');
-      const tHome = document.getElementById('tabHome');
-      const tDetails = document.getElementById('tabDetails');
-
-      if (tab === 'home') {
-        vHome.classList.remove('hidden');
-        vDetails.classList.add('hidden');
-        tHome.className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer bg-white text-zinc-950 shadow-xs';
-        tDetails.className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer text-zinc-400 hover:text-zinc-200';
-      } else {
-        vHome.classList.add('hidden');
-        vDetails.classList.remove('hidden');
-        tDetails.className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer bg-white text-zinc-950 shadow-xs';
-        tHome.className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer text-zinc-400 hover:text-zinc-200';
-        renderChart();
-      }
+    function saveLocalCache() {
+      try {
+        localStorage.setItem(EVENTS_STORAGE_KEY, JSON.stringify(eventsMap));
+        localStorage.setItem(META_STORAGE_KEY, JSON.stringify(meta));
+      } catch (e) {}
     }
 
-    function rolloverIfNewIstanbulDay(shouldSave = true) {
+    function getEffectiveTargetForDate(playerId, dateStr) {
+      const base = meta.players[playerId]?.dailyTarget ?? 15;
+      const taperDays = meta.config?.taperEveryDays || 0;
+      if (taperDays <= 0) return base;
+      const elapsedDays = Math.max(0, daysBetweenISO(JOURNEY_START_DATE, dateStr));
+      const reduction = Math.floor(elapsedDays / taperDays);
+      return Math.max(0, base - reduction);
+    }
+
+    // Derive all counts, history, lastSmokeAt, hourly, triggers, streaks, badges from eventsMap!
+    function computeDerived() {
       const todayTR = getIstanbulDateStr();
-      if (state.activeDate && state.activeDate < todayTR) {
-        if (!state.historyByDate) state.historyByDate = {};
-        state.historyByDate[state.activeDate] = {
-          p1: state.players[0].todayCount,
-          p2: state.players[1].todayCount
-        };
-        const prevD = new Date(`${state.activeDate}T00:00:00Z`);
-        const currD = new Date(`${todayTR}T00:00:00Z`);
-        for (let d = new Date(prevD.getTime() + 86400000); d < currD; d.setUTCDate(d.getUTCDate() + 1)) {
-          const iso = d.toISOString().slice(0, 10);
-          if (!state.historyByDate[iso]) state.historyByDate[iso] = { p1: 0, p2: 0 };
+      const eventsList = Object.entries(eventsMap)
+        .map(([key, ev]) => ({ key, ...ev }))
+        .filter((ev) => ev && ev.playerId && ev.type)
+        .sort((a, b) => (a.ts || 0) - (b.ts || 0));
+
+      const countsByDate = { p1: {}, p2: {} };
+      const overridesByDate = { p1: {}, p2: {} };
+      const activeDatesSet = new Set([todayTR]);
+      const hourlyCounts = { p1: Array(24).fill(0), p2: Array(24).fill(0) };
+      const triggersSmoke = { p1: {}, p2: {} };
+      const triggersWillpower = { p1: {}, p2: {} };
+      const willpowerCount = { p1: 0, p2: 0 };
+      const lastSmokeAt = { p1: null, p2: null };
+      const lastSmokeKeyToday = { p1: null, p2: null };
+
+      for (const ev of eventsList) {
+        const pid = ev.playerId;
+        if (pid !== 'p1' && pid !== 'p2') continue;
+        if (ev.date) activeDatesSet.add(ev.date);
+
+        if (ev.type === 'smoke') {
+          countsByDate[pid][ev.date] = (countsByDate[pid][ev.date] || 0) + 1;
+          if (Number.isFinite(ev.hour) && ev.hour >= 0 && ev.hour < 24) {
+            hourlyCounts[pid][ev.hour] += 1;
+          }
+          if (ev.trigger) {
+            triggersSmoke[pid][ev.trigger] = (triggersSmoke[pid][ev.trigger] || 0) + 1;
+          }
+          if (!lastSmokeAt[pid] || ev.ts > lastSmokeAt[pid]) {
+            lastSmokeAt[pid] = ev.ts;
+          }
+          if (ev.date === todayTR) {
+            lastSmokeKeyToday[pid] = ev.key;
+          }
+        } else if (ev.type === 'willpower') {
+          willpowerCount[pid] += 1;
+          if (ev.trigger) {
+            triggersWillpower[pid][ev.trigger] = (triggersWillpower[pid][ev.trigger] || 0) + 1;
+          }
+        } else if (ev.type === 'override') {
+          overridesByDate[pid][ev.date] = ev.count;
         }
-        state.activeDate = todayTR;
-        state.players[0].todayCount = 0;
-        state.players[0].loggedEvents = [];
-        state.players[1].todayCount = 0;
-        state.players[1].loggedEvents = [];
-        state.feed.unshift({
-          id: Date.now(),
-          playerId: 'system',
-          type: 'support',
-          text: `Yeni gün (TSİ 00:00): İkiniz için de günlük haklar yenilendi.`,
-          time: Date.now()
+      }
+
+      function getCountForDate(pid, dt) {
+        if (overridesByDate[pid][dt] !== undefined) return overridesByDate[pid][dt];
+        return countsByDate[pid][dt] || 0;
+      }
+
+      // Active days count (only days with activity or override, never empty unlogged days!)
+      const activeDatesList = Array.from(activeDatesSet).filter((dt) => dt >= JOURNEY_START_DATE && dt <= todayTR).sort();
+
+      const stats = {};
+      ['p1', 'p2'].forEach((pid) => {
+        const baseline = meta.players[pid].baselineDaily || 20;
+        let smokedActive = 0;
+        activeDatesList.forEach((dt) => {
+          smokedActive += getCountForDate(pid, dt);
         });
-        if (shouldSave) saveState();
-        return true;
-      }
-      return false;
-    }
+        const avoided = Math.max(0, (baseline * activeDatesList.length) - smokedActive);
+        const savedMoney = Math.round(avoided * (meta.config.stickPrice || 4));
 
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {}
-      if (realtimeDb && currentRoomCode) {
-        try {
-          realtimeDb.ref('rooms/' + currentRoomCode).set({
-            ...state,
-            updatedAt: Date.now()
-          }).catch(() => {});
-        } catch (e) {}
-      }
-    }
-
-    function getActiveFirebaseConfig() {
-      if (DEFAULT_FIREBASE_CONFIG.projectId) return DEFAULT_FIREBASE_CONFIG;
-      try {
-        const raw = localStorage.getItem(FB_CONFIG_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && parsed.projectId && parsed.apiKey) return parsed;
+        // Streak: consecutive active days ending at todayTR (or yesterday) under/at target
+        let streak = 0;
+        for (let i = activeDatesList.length - 1; i >= 0; i--) {
+          const dt = activeDatesList[i];
+          const c = getCountForDate(pid, dt);
+          const tgt = getEffectiveTargetForDate(pid, dt);
+          if (c <= tgt) streak += 1;
+          else break;
         }
-      } catch (e) {}
-      return null;
+
+        stats[pid] = {
+          todayCount: getCountForDate(pid, todayTR),
+          todayTarget: getEffectiveTargetForDate(pid, todayTR),
+          avoided,
+          savedMoney,
+          willpower: willpowerCount[pid],
+          lastSmokeAt: lastSmokeAt[pid],
+          lastSmokeKeyToday: lastSmokeKeyToday[pid],
+          streak
+        };
+      });
+
+      return {
+        todayTR,
+        eventsList,
+        activeDatesList,
+        getCountForDate,
+        hourlyCounts,
+        triggersSmoke,
+        triggersWillpower,
+        stats
+      };
+    }
+
+    function getJourneyDates() {
+      const start = new Date(`${JOURNEY_START_DATE}T00:00:00Z`);
+      const todayStr = getIstanbulDateStr();
+      const end = new Date(`${todayStr}T00:00:00Z`);
+      const dates = [];
+      for (let d = new Date(start); d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
+        dates.push(d.toISOString().slice(0, 10));
+      }
+      if (dates.length === 0) dates.push(todayStr);
+      return dates;
+    }
+
+    function formatShortDateTR(isoStr) {
+      const [, m, d] = isoStr.split('-').map(Number);
+      const months = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+      return `${d} ${months[m - 1]}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function formatDuration(ms) {
+      if (!ms || ms < 0) return '0 dk';
+      const totalMins = Math.floor(ms / 60000);
+      const days = Math.floor(totalMins / 1440);
+      const hours = Math.floor((totalMins % 1440) / 60);
+      const mins = totalMins % 60;
+      if (days > 0) return `${days} gün ${hours} sa`;
+      if (hours > 0) return `${hours} sa ${mins} dk`;
+      return `${mins} dk`;
+    }
+
+    function formatIntervalText(mins) {
+      if (mins >= 60) {
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        return m > 0 ? `${h} sa ${m} dk` : `${h} saat`;
+      }
+      return `${mins} dk`;
+    }
+
+    function formatClock(ts) {
+      return new Date(ts).toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function showToast(message, tone = 'emerald') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const bgMap = {
+        emerald: 'bg-emerald-600 text-white border-emerald-500',
+        sky: 'bg-sky-600 text-white border-sky-500',
+        amber: 'bg-amber-600 text-white border-amber-500',
+        rose: 'bg-rose-600 text-white border-rose-500',
+        violet: 'bg-violet-600 text-white border-violet-500'
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-xl border text-sm font-medium flex items-center justify-between gap-3 transition-all duration-300 ${bgMap[tone] || bgMap.emerald}`;
+      el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
     }
 
     if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
@@ -798,12 +913,24 @@
         if ('serviceWorker' in navigator) {
           const reg = await navigator.serviceWorker.getRegistration();
           if (reg && reg.showNotification) {
-            await reg.showNotification(title, { body, vibrate: [200, 100, 200], tag: 'nefes-' + Date.now() });
+            await reg.showNotification(title, { body, icon: './icon-192.png', vibrate: [200, 100, 200], tag: 'nefes-' + Date.now() });
             return;
           }
         }
       } catch (e) {}
       try { new Notification(title, { body }); } catch (e) {}
+    }
+
+    function getActiveFirebaseConfig() {
+      if (DEFAULT_FIREBASE_CONFIG.projectId) return DEFAULT_FIREBASE_CONFIG;
+      try {
+        const raw = localStorage.getItem(FB_CONFIG_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.projectId && parsed.apiKey) return parsed;
+        }
+      } catch (e) {}
+      return null;
     }
 
     function updateSyncUI() {
@@ -818,14 +945,28 @@
         if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400';
         if (banner) banner.innerHTML = `<strong class="text-amber-400">Yerel Mod</strong> • Oda: ${escapeHtml(currentRoomCode)}`;
       }
+      const myName = meta.players[myIdentity]?.name || 'Sen';
+      document.getElementById('identityBadgeLabel').textContent = `Ben: ${myName}`;
+
+      const qBadge = document.getElementById('quitCountdownBadge');
+      const qDate = meta.config?.quitDate;
+      if (qDate) {
+        const diff = daysBetweenISO(getIstanbulDateStr(), qDate);
+        qBadge.classList.remove('hidden');
+        if (diff > 0) qBadge.textContent = `Hedefe ${diff} gün`;
+        else if (diff === 0) qBadge.textContent = 'Bırakma Günü!';
+        else qBadge.textContent = `Hedef +${Math.abs(diff)} gün`;
+      } else {
+        qBadge.classList.add('hidden');
+      }
     }
 
     function connectToRoom() {
-      if (currentRoomRef && currentRoomListener) {
-        currentRoomRef.off('value', currentRoomListener);
-        currentRoomRef = null;
-        currentRoomListener = null;
-      }
+      if (eventsRef) eventsRef.off();
+      if (metaRef) metaRef.off();
+      initialEventsLoaded = false;
+      knownEventKeys = new Set();
+
       const cfg = getActiveFirebaseConfig();
       if (!cfg || typeof firebase === 'undefined') {
         isRemoteConnected = false;
@@ -835,38 +976,45 @@
       try {
         if (!firebase.apps.length) firebase.initializeApp(cfg);
         realtimeDb = firebase.database();
-        currentRoomRef = realtimeDb.ref('rooms/' + currentRoomCode);
-        currentRoomListener = currentRoomRef.on('value', (snapshot) => {
+        const baseRef = realtimeDb.ref('rooms_v2/' + currentRoomCode);
+        eventsRef = baseRef.child('events');
+        metaRef = baseRef.child('meta');
+
+        metaRef.on('value', (snap) => {
+          isRemoteConnected = true;
+          if (snap.exists()) {
+            const val = snap.val();
+            if (val.config) meta.config = { ...meta.config, ...val.config };
+            if (val.players) {
+              if (val.players.p1) meta.players.p1 = { ...meta.players.p1, ...val.players.p1 };
+              if (val.players.p2) meta.players.p2 = { ...meta.players.p2, ...val.players.p2 };
+            }
+            saveLocalCache();
+            updateSyncUI();
+            renderAll();
+          } else {
+            metaRef.set(meta).catch(() => {});
+          }
+        });
+
+        eventsRef.on('value', (snap) => {
           isRemoteConnected = true;
           updateSyncUI();
-          if (snapshot.exists()) {
-            const raw = snapshot.val();
-            if (raw && raw.journeyStartDate === JOURNEY_START_DATE) {
-              const incomingFeed = Array.isArray(raw.feed) ? raw.feed : [];
-              const newestItem = incomingFeed[0];
-              if (!isInitialRemoteLoad && newestItem && newestItem.id !== lastSeenFeedId) {
-                if (newestItem.type === 'smoke' && notifPrefs.smoke) {
-                  sendAppNotification('Sigara Kaydı', newestItem.text, 'amber');
-                }
+          const val = snap.val() || {};
+          if (initialEventsLoaded && notifPrefs.smoke) {
+            Object.entries(val).forEach(([k, ev]) => {
+              if (!knownEventKeys.has(k) && ev && ev.type === 'smoke' && ev.playerId !== myIdentity) {
+                const who = meta.players[ev.playerId]?.name || 'Arkadaşın';
+                const trig = ev.trigger ? ` (${ev.trigger})` : '';
+                sendAppNotification('Sigara Kaydı', `${who} 1 sigara ekledi${trig}.`, 'amber');
               }
-              if (newestItem) lastSeenFeedId = newestItem.id;
-              isInitialRemoteLoad = false;
-              state = normalizeState(raw);
-              const rolled = rolloverIfNewIstanbulDay(true);
-              if (!rolled) {
-                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-              }
-              renderAll();
-            } else {
-              isInitialRemoteLoad = false;
-              state = createDefaultState();
-              currentRoomRef.set({ ...state, updatedAt: Date.now() }).catch(() => {});
-              renderAll();
-            }
-          } else {
-            isInitialRemoteLoad = false;
-            currentRoomRef.set({ ...state, updatedAt: Date.now() }).catch(() => {});
+            });
           }
+          knownEventKeys = new Set(Object.keys(val));
+          initialEventsLoaded = true;
+          eventsMap = val;
+          saveLocalCache();
+          renderAll();
         }, () => {
           isRemoteConnected = false;
           updateSyncUI();
@@ -877,130 +1025,46 @@
       }
     }
 
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function formatDuration(ms) {
-      if (!ms || ms < 0) return '0 dk';
-      const totalMins = Math.floor(ms / 60000);
-      const days = Math.floor(totalMins / 1440);
-      const hours = Math.floor((totalMins % 1440) / 60);
-      const mins = totalMins % 60;
-      if (days > 0) return `${days} gün ${hours} sa`;
-      if (hours > 0) return `${hours} sa ${mins} dk`;
-      return `${mins} dk`;
-    }
-
-    function formatIntervalText(mins) {
-      if (mins >= 60) {
-        const h = Math.floor(mins / 60);
-        const m = mins % 60;
-        return m > 0 ? `${h} sa ${m} dk` : `${h} saat`;
+    function pushEvent(evObj) {
+      if (eventsRef) {
+        const newRef = eventsRef.push();
+        const key = newRef.key;
+        knownEventKeys.add(key);
+        eventsMap[key] = evObj;
+        saveLocalCache();
+        newRef.set(evObj).catch(() => {});
+      } else {
+        const key = 'local_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        knownEventKeys.add(key);
+        eventsMap[key] = evObj;
+        saveLocalCache();
       }
-      return `${mins} dk`;
     }
 
-    function formatClock(ts) {
-      return new Date(ts).toLocaleTimeString('tr-TR', {
-        timeZone: 'Europe/Istanbul',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
-    }
-
-    function showToast(message, tone = 'emerald') {
-      const container = document.getElementById('toastContainer');
-      const el = document.createElement('div');
-      const bgMap = {
-        emerald: 'bg-emerald-600 text-white border-emerald-500',
-        sky: 'bg-sky-600 text-white border-sky-500',
-        amber: 'bg-amber-600 text-white border-amber-500',
-        rose: 'bg-rose-600 text-white border-rose-500',
-        violet: 'bg-violet-600 text-white border-violet-500'
-      };
-      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-xl border text-sm font-medium flex items-center justify-between gap-3 transition-all duration-300 ${bgMap[tone] || bgMap.emerald}`;
-      el.innerHTML = `<span>${escapeHtml(message)}</span>`;
-      container.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transform = 'translateY(8px)';
-        setTimeout(() => el.remove(), 300);
-      }, 3200);
-    }
-
-    function getJourneyDates() {
-      const start = new Date(`${JOURNEY_START_DATE}T00:00:00Z`);
-      const todayStr = state.activeDate || getIstanbulDateStr();
-      const end = new Date(`${todayStr}T00:00:00Z`);
-      const dates = [];
-      for (let d = new Date(start); d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
-        dates.push(d.toISOString().slice(0, 10));
+    function removeEventByKey(key) {
+      delete eventsMap[key];
+      saveLocalCache();
+      if (eventsRef && !String(key).startsWith('local_')) {
+        eventsRef.child(key).remove().catch(() => {});
       }
-      if (dates.length === 0) dates.push(todayStr);
-      return dates;
     }
 
-    function formatShortDateTR(isoStr) {
-      const [y, m, d] = isoStr.split('-').map(Number);
-      const months = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
-      return `${d} ${months[m - 1]}`;
-    }
-
-    function getPlayerStatsSinceStart(playerId) {
-      const p = state.players.find((pl) => pl.id === playerId);
-      const dates = getJourneyDates();
-      let smoked = 0;
-      dates.forEach((dt) => {
-        if (dt === state.activeDate) {
-          smoked += p.todayCount;
-        } else if (state.historyByDate && state.historyByDate[dt]) {
-          smoked += state.historyByDate[dt][playerId] || 0;
-        }
-      });
-      const baseline = p.baselineDaily * dates.length;
-      const avoided = Math.max(0, baseline - smoked);
-      const savedMoney = Math.round(avoided * state.stickPrice);
-      return { smoked, avoided, savedMoney };
-    }
-
-    function renderKPIs() {
-      const p1 = state.players[0];
-      const p2 = state.players[1];
-      const s1 = getPlayerStatsSinceStart('p1');
-      const s2 = getPlayerStatsSinceStart('p2');
-
-      const totalToday = p1.todayCount + p2.todayCount;
-      const totalTarget = p1.dailyTarget + p2.dailyTarget;
-      const totalAvoided = s1.avoided + s2.avoided;
-      const totalSaved = s1.savedMoney + s2.savedMoney;
-      const totalWillpower = (p1.willpower || 0) + (p2.willpower || 0);
-
-      document.getElementById('kpiTotalToday').textContent = totalToday;
-      document.getElementById('kpiTotalTarget').textContent = `Ortak hak: ${totalTarget}`;
-      document.getElementById('kpiAvoided').textContent = `${totalAvoided} dal`;
-      document.getElementById('kpiSavedMoney').textContent = `₺${totalSaved.toLocaleString('tr-TR')}`;
-      document.getElementById('kpiStickPrice').textContent = `Dal başı: ₺${Number(state.stickPrice).toFixed(2)}`;
-      document.getElementById('kpiWillpower').textContent = `${totalWillpower} puan`;
-      document.getElementById('kpiBestLeader').textContent = `${p1.name}: ${p1.willpower || 0} • ${p2.name}: ${p2.willpower || 0}`;
-    }
-
-    function renderPlayers() {
+    function renderPlayers(derived) {
       const grid = document.getElementById('playersGrid');
       const now = Date.now();
       const minsLeft = getMinutesLeftUntilMidnightTR();
+      const order = myIdentity === 'p1' ? ['p1', 'p2'] : ['p2', 'p1'];
 
-      grid.innerHTML = state.players.map((p) => {
-        const isEmerald = p.color === 'emerald';
-        const target = Math.max(1, p.dailyTarget);
-        const pct = Math.min(100, Math.round((p.todayCount / target) * 100));
-        const remaining = Math.max(0, p.dailyTarget - p.todayCount);
-        const overLimit = p.dailyTarget > 0 ? p.todayCount > p.dailyTarget : p.todayCount > 0;
-        const atLimit = p.todayCount === p.dailyTarget;
+      grid.innerHTML = order.map((pid) => {
+        const p = meta.players[pid];
+        const st = derived.stats[pid];
+        const isMe = pid === myIdentity;
+        const isEmerald = pid === 'p1';
+        const target = Math.max(1, st.todayTarget);
+        const pct = Math.min(100, Math.round((st.todayCount / target) * 100));
+        const remaining = Math.max(0, st.todayTarget - st.todayCount);
+        const overLimit = st.todayTarget > 0 ? st.todayCount > st.todayTarget : st.todayCount > 0;
+        const atLimit = st.todayCount === st.todayTarget;
 
         let barColor = isEmerald ? 'bg-emerald-500' : 'bg-sky-500';
         let badgeClass = isEmerald
@@ -1018,8 +1082,8 @@
           statusText = 'Hak Doldu';
         }
 
-        const cleanMs = p.lastSmokeAt ? now - p.lastSmokeAt : 0;
-        const cleanText = p.lastSmokeAt ? `${formatDuration(cleanMs)} önce` : 'Henüz yok';
+        const cleanMs = st.lastSmokeAt ? now - st.lastSmokeAt : 0;
+        const cleanText = st.lastSmokeAt ? `${formatDuration(cleanMs)} önce` : 'Henüz yok';
 
         let pacingText = '';
         if (remaining > 0) {
@@ -1029,13 +1093,12 @@
           pacingText = 'Bugünkü tüm sigara hakları kullanıldı.';
         }
 
-        const stats = getPlayerStatsSinceStart(p.id);
         const rewardGoal = Math.max(1, p.rewardGoal || 1000);
-        const rewardPct = Math.min(100, Math.round((stats.savedMoney / rewardGoal) * 100));
+        const rewardPct = Math.min(100, Math.round((st.savedMoney / rewardGoal) * 100));
         const rewardTitle = p.rewardTitle || 'Kişisel Ödül';
 
         return `
-          <div class="bg-zinc-900/70 rounded-2xl border border-zinc-800/80 p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div class="bg-zinc-900/70 rounded-2xl border ${isMe ? 'border-emerald-500/40 ring-1 ring-emerald-500/15' : 'border-zinc-800/80'} p-5 sm:p-6 flex flex-col justify-between gap-4">
             <div>
               <div class="flex items-start justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
@@ -1043,22 +1106,30 @@
                     ${escapeHtml(p.name.charAt(0).toUpperCase())}
                   </div>
                   <div class="min-w-0">
-                    <h3 class="text-lg font-bold text-white truncate">${escapeHtml(p.name)}</h3>
+                    <div class="flex items-center gap-2">
+                      <h3 class="text-lg font-bold text-white truncate">${escapeHtml(p.name)}</h3>
+                      ${isMe ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/15 text-emerald-300">Sen</span>' : ''}
+                    </div>
                     <p class="text-xs text-zinc-400">Son sigara: <span class="font-medium text-zinc-200">${cleanText}</span></p>
                   </div>
                 </div>
                 <span class="px-2.5 py-1 rounded-full text-xs font-semibold border ${badgeClass} shrink-0">${statusText}</span>
               </div>
 
-              <div class="mt-4 flex items-baseline justify-between">
+              <div class="mt-4 flex items-baseline justify-between gap-2">
                 <div>
-                  <span class="text-4xl font-extrabold tracking-tight text-white">${p.todayCount}</span>
-                  <span class="text-sm font-medium text-zinc-500 ml-1">/ ${p.dailyTarget} hak</span>
+                  <span class="text-4xl font-extrabold tracking-tight text-white">${st.todayCount}</span>
+                  <span class="text-sm font-medium text-zinc-500 ml-1">/ ${st.todayTarget} hak</span>
                 </div>
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-violet-500/10 text-violet-300 border border-violet-500/20">
-                  <i data-lucide="award" class="w-3.5 h-3.5"></i>
-                  ${p.willpower || 0} İrade
-                </span>
+                <div class="flex items-center gap-1.5">
+                  <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                    🔥 ${st.streak}g
+                  </span>
+                  <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-violet-500/10 text-violet-300 border border-violet-500/20">
+                    <i data-lucide="award" class="w-3.5 h-3.5"></i>
+                    ${st.willpower}
+                  </span>
+                </div>
               </div>
 
               <div class="mt-3 w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
@@ -1071,30 +1142,28 @@
               </div>
             </div>
 
-            <!-- Action Buttons (Only +1, Undo, Pass/+1 Willpower) -->
             <div class="space-y-2.5">
               <div class="grid grid-cols-3 gap-2.5">
-                <button data-action="add" data-id="${p.id}" type="button" class="col-span-2 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white hover:bg-zinc-200 active:scale-[0.98] text-zinc-950 text-sm font-semibold transition cursor-pointer">
+                <button data-action="add" data-id="${pid}" type="button" class="col-span-2 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white hover:bg-zinc-200 active:scale-[0.98] text-zinc-950 text-sm font-semibold transition cursor-pointer">
                   <i data-lucide="plus" class="w-4 h-4"></i>
                   <span>+1 Sigara</span>
                 </button>
-                <button data-action="undo" data-id="${p.id}" type="button" ${p.todayCount === 0 ? 'disabled' : ''} class="inline-flex items-center justify-center gap-1 px-3 py-3 rounded-xl border border-zinc-700 bg-zinc-800/70 hover:bg-zinc-800 disabled:opacity-35 disabled:cursor-not-allowed text-zinc-200 text-sm font-medium transition cursor-pointer">
+                <button data-action="undo" data-id="${pid}" type="button" ${!st.lastSmokeKeyToday ? 'disabled' : ''} class="inline-flex items-center justify-center gap-1 px-3 py-3 rounded-xl border border-zinc-700 bg-zinc-800/70 hover:bg-zinc-800 disabled:opacity-35 disabled:cursor-not-allowed text-zinc-200 text-sm font-medium transition cursor-pointer">
                   <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                   <span>Geri</span>
                 </button>
               </div>
 
-              <button data-action="willpower" data-id="${p.id}" type="button" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-violet-300 bg-violet-500/10 hover:bg-violet-500/20 border border-violet-500/25 transition cursor-pointer">
+              <button data-action="willpower" data-id="${pid}" type="button" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-violet-300 bg-violet-500/10 hover:bg-violet-500/20 border border-violet-500/25 transition cursor-pointer">
                 <i data-lucide="shield-plus" class="w-3.5 h-3.5"></i>
                 <span>Pas Geçtim (+1 İrade)</span>
               </button>
             </div>
 
-            <!-- Personal Savings & Reward Goal -->
             <div class="pt-3 border-t border-zinc-800/80 space-y-1.5">
               <div class="flex items-center justify-between text-xs">
                 <span class="text-zinc-400 truncate">
-                  <strong class="text-zinc-200">${escapeHtml(rewardTitle)}</strong> • Tasarruf: <strong class="text-emerald-400">₺${stats.savedMoney.toLocaleString('tr-TR')}</strong>
+                  <strong class="text-zinc-200">${escapeHtml(rewardTitle)}</strong> • Tasarruf: <strong class="text-emerald-400">₺${st.savedMoney.toLocaleString('tr-TR')}</strong>
                 </span>
                 <span class="font-mono text-zinc-300 font-semibold shrink-0">%${rewardPct}</span>
               </div>
@@ -1102,37 +1171,85 @@
                 <div class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-300" style="width: ${rewardPct}%"></div>
               </div>
               <div class="flex items-center justify-between text-[11px] text-zinc-500">
-                <span>${stats.avoided} dal içilmedi</span>
+                <span>${st.avoided} dal içilmedi</span>
                 <span>Hedef: ₺${rewardGoal.toLocaleString('tr-TR')}</span>
               </div>
             </div>
           </div>
         `;
       }).join('');
-
-      document.getElementById('legendP1').textContent = state.players[0].name;
-      document.getElementById('legendP2').textContent = state.players[1].name;
     }
 
-    function renderRecoveryTimeline() {
-      const p1 = state.players[0];
-      const p2 = state.players[1];
+    function renderDetails(derived) {
+      const s1 = derived.stats.p1;
+      const s2 = derived.stats.p2;
+      const p1 = meta.players.p1;
+      const p2 = meta.players.p2;
+
+      document.getElementById('kpiTotalToday').textContent = s1.todayCount + s2.todayCount;
+      document.getElementById('kpiTotalTarget').textContent = `Ortak hak: ${s1.todayTarget + s2.todayTarget}`;
+      document.getElementById('kpiAvoided').textContent = `${s1.avoided + s2.avoided} dal`;
+      document.getElementById('kpiSavedMoney').textContent = `₺${(s1.savedMoney + s2.savedMoney).toLocaleString('tr-TR')}`;
+      document.getElementById('kpiStickPrice').textContent = `Dal başı: ₺${Number(meta.config.stickPrice).toFixed(2)}`;
+      document.getElementById('kpiWillpower').textContent = `${s1.willpower + s2.willpower} puan`;
+      document.getElementById('kpiBestLeader').textContent = `${p1.name}: ${s1.willpower} • ${p2.name}: ${s2.willpower}`;
+
+      // Weekly summary
+      const last7 = derived.activeDatesList.slice(-7);
+      let wSmoked1 = 0, wSmoked2 = 0, wDaysOnTarget = 0;
+      last7.forEach((dt) => {
+        const c1 = derived.getCountForDate('p1', dt);
+        const c2 = derived.getCountForDate('p2', dt);
+        wSmoked1 += c1;
+        wSmoked2 += c2;
+        if (c1 <= getEffectiveTargetForDate('p1', dt) && c2 <= getEffectiveTargetForDate('p2', dt)) wDaysOnTarget += 1;
+      });
+      document.getElementById('weeklySummaryBox').innerHTML = `
+        <div class="p-3 rounded-xl bg-zinc-950/60 border border-zinc-800">
+          <p class="text-zinc-400">Son 7 Gün İçilen</p>
+          <p class="text-base font-bold text-white mt-1">${wSmoked1 + wSmoked2} dal</p>
+          <p class="text-[11px] text-zinc-500">${escapeHtml(p1.name)}: ${wSmoked1} • ${escapeHtml(p2.name)}: ${wSmoked2}</p>
+        </div>
+        <div class="p-3 rounded-xl bg-zinc-950/60 border border-zinc-800">
+          <p class="text-zinc-400">Hedefe Uyum</p>
+          <p class="text-base font-bold text-emerald-400 mt-1">${wDaysOnTarget} / ${last7.length} gün</p>
+          <p class="text-[11px] text-zinc-500">Ortak seri uyumu</p>
+        </div>
+      `;
+
+      // Badges
+      const totalWill = s1.willpower + s2.willpower;
+      const totalAvoided = s1.avoided + s2.avoided;
+      const maxStreak = Math.max(s1.streak, s2.streak);
+      const badgeDefs = [
+        { name: 'İlk Pas', ok: totalWill >= 1 },
+        { name: '3 Gün Seri', ok: maxStreak >= 3 },
+        { name: '10 İrade Puanı', ok: totalWill >= 10 },
+        { name: '50 Dal Kurtarıldı', ok: totalAvoided >= 50 },
+        { name: '150 Dal Kurtarıldı', ok: totalAvoided >= 150 },
+        { name: '7 Gün Seri', ok: maxStreak >= 7 }
+      ];
+      document.getElementById('badgesGrid').innerHTML = badgeDefs.map((b) => `
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border ${b.ok ? 'bg-amber-500/15 text-amber-300 border-amber-500/30' : 'bg-zinc-950/50 text-zinc-600 border-zinc-800'}">
+          ${b.ok ? '🏅' : '🔒'} ${b.name}
+        </span>
+      `).join('');
+
+      // Recovery timeline
       const btn1 = document.getElementById('btnRecP1');
       const btn2 = document.getElementById('btnRecP2');
       btn1.textContent = p1.name;
       btn2.textContent = p2.name;
+      btn1.className = selectedRecoveryPlayerId === 'p1'
+        ? 'px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-emerald-500/20 text-emerald-300'
+        : 'px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer text-zinc-400 hover:text-zinc-200';
+      btn2.className = selectedRecoveryPlayerId === 'p2'
+        ? 'px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-sky-500/20 text-sky-300'
+        : 'px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer text-zinc-400 hover:text-zinc-200';
 
-      if (selectedRecoveryPlayerId === 'p1') {
-        btn1.className = 'px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-emerald-500/20 text-emerald-300';
-        btn2.className = 'px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer text-zinc-400 hover:text-zinc-200';
-      } else {
-        btn2.className = 'px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-sky-500/20 text-sky-300';
-        btn1.className = 'px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer text-zinc-400 hover:text-zinc-200';
-      }
-
-      const activePlayer = state.players.find((p) => p.id === selectedRecoveryPlayerId) || p1;
-      const elapsedMs = activePlayer.lastSmokeAt
-        ? Math.max(0, Date.now() - activePlayer.lastSmokeAt)
+      const lastTs = derived.stats[selectedRecoveryPlayerId].lastSmokeAt;
+      const elapsedMs = lastTs
+        ? Math.max(0, Date.now() - lastTs)
         : Math.max(0, Date.now() - new Date(`${JOURNEY_START_DATE}T00:00:00+03:00`).getTime());
 
       document.getElementById('recoveryGrid').innerHTML = RECOVERY_MILESTONES.map((m) => {
@@ -1151,160 +1268,157 @@
           </div>
         `;
       }).join('');
-    }
 
-    function renderFeed() {
-      const container = document.getElementById('activityFeed');
-      if (state.feed.length === 0) {
-        container.innerHTML = `<p class="text-xs text-zinc-500 text-center py-10">4 Aralık'tan itibaren ilk kaydınızı eklediğinizde burada görünecek.</p>`;
-        return;
+      // Live Feed (from eventsList reversed)
+      const feedItems = derived.eventsList
+        .filter((ev) => ev.type === 'smoke' || ev.type === 'willpower')
+        .slice(-20)
+        .reverse();
+      const feedContainer = document.getElementById('activityFeed');
+      if (feedItems.length === 0) {
+        feedContainer.innerHTML = `<p class="text-xs text-zinc-500 text-center py-10">Henüz kayıt bulunmuyor.</p>`;
+      } else {
+        feedContainer.innerHTML = feedItems.map((ev) => {
+          const who = meta.players[ev.playerId]?.name || '';
+          const trig = ev.trigger ? ` • ${ev.trigger}` : '';
+          let msg = '';
+          let icon = 'cigarette';
+          let iconBg = 'bg-zinc-800 text-zinc-300';
+          if (ev.type === 'smoke') {
+            msg = `${who} 1 sigara kaydetti${trig}`;
+          } else {
+            icon = 'award';
+            iconBg = 'bg-violet-500/15 text-violet-400';
+            const cleanNote = ev.cleanMinutes ? ` (${formatDuration(ev.cleanMinutes * 60000)} temiz)` : '';
+            msg = `${who} krizi pas geçti${trig}${cleanNote} (+1 İrade)`;
+          }
+          return `
+            <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-zinc-950/60 border border-zinc-800/70">
+              <div class="w-7 h-7 rounded-lg ${iconBg} flex items-center justify-center shrink-0 mt-0.5">
+                <i data-lucide="${icon}" class="w-3.5 h-3.5"></i>
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="text-xs text-zinc-200 leading-relaxed">${escapeHtml(msg)}</p>
+                <span class="text-[11px] text-zinc-500">${formatClock(ev.ts)}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
       }
 
-      container.innerHTML = state.feed.slice(0, 20).map((item) => {
-        let icon = 'cigarette';
-        let iconBg = 'bg-zinc-800 text-zinc-300';
-        if (item.type === 'willpower' || item.type === 'support') {
-          icon = 'award';
-          iconBg = 'bg-violet-500/15 text-violet-400';
-        }
-        return `
-          <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-zinc-950/60 border border-zinc-800/70">
-            <div class="w-7 h-7 rounded-lg ${iconBg} flex items-center justify-center shrink-0 mt-0.5">
-              <i data-lucide="${icon}" class="w-3.5 h-3.5"></i>
-            </div>
-            <div class="min-w-0 flex-1">
-              <p class="text-xs text-zinc-200 leading-relaxed">${escapeHtml(item.text)}</p>
-              <span class="text-[11px] text-zinc-500">${formatClock(item.time)}</span>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function renderPeakHoursTable() {
-      const p1 = state.players[0];
-      const p2 = state.players[1];
+      // Peak Hours Table
       document.getElementById('thP1').textContent = p1.name;
       document.getElementById('thP2').textContent = p2.name;
-
-      const h1 = state.hourlyCounts?.p1 || empty24Hours();
-      const h2 = state.hourlyCounts?.p2 || empty24Hours();
       const rows = [];
       for (let hr = 0; hr < 24; hr++) {
-        const c1 = h1[hr] || 0;
-        const c2 = h2[hr] || 0;
+        const c1 = derived.hourlyCounts.p1[hr] || 0;
+        const c2 = derived.hourlyCounts.p2[hr] || 0;
         const total = c1 + c2;
         if (total > 0) rows.push({ hr, c1, c2, total });
       }
       rows.sort((a, b) => b.total - a.total || a.hr - b.hr);
-
       const tbody = document.getElementById('peakHoursBody');
       const badge = document.getElementById('peakHourBadge');
-
       if (rows.length === 0) {
         badge.textContent = 'Henüz veri yok';
         tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-xs text-zinc-500">Kayıt eklendikçe en yoğun saatler burada sıralanır.</td></tr>`;
-        return;
+      } else {
+        const maxTotal = rows[0].total;
+        const topHr = String(rows[0].hr).padStart(2, '0');
+        const topNext = String((rows[0].hr + 1) % 24).padStart(2, '0');
+        badge.textContent = `Zirve: ${topHr}:00 – ${topNext}:00 (${maxTotal})`;
+        tbody.innerHTML = rows.slice(0, 8).map((r) => {
+          const hh = String(r.hr).padStart(2, '0');
+          const nextHh = String((r.hr + 1) % 24).padStart(2, '0');
+          const pct = Math.max(8, Math.round((r.total / maxTotal) * 100));
+          return `
+            <tr class="hover:bg-zinc-800/30 transition">
+              <td class="py-2.5 pr-4 font-mono text-zinc-200 font-medium">${hh}:00 – ${nextHh}:00</td>
+              <td class="py-2.5 px-3 text-emerald-400 font-semibold">${r.c1}</td>
+              <td class="py-2.5 px-3 text-sky-400 font-semibold">${r.c2}</td>
+              <td class="py-2.5 px-3 text-white font-bold">${r.total}</td>
+              <td class="py-2.5 pl-3">
+                <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
+                  <div class="h-full bg-gradient-to-r from-emerald-500 to-sky-500 rounded-full" style="width: ${pct}%"></div>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
       }
 
-      const maxTotal = rows[0].total;
-      const topHr = String(rows[0].hr).padStart(2, '0');
-      const topNext = String((rows[0].hr + 1) % 24).padStart(2, '0');
-      badge.textContent = `Zirve: ${topHr}:00 – ${topNext}:00 (${maxTotal})`;
-
-      tbody.innerHTML = rows.slice(0, 8).map((r) => {
-        const hh = String(r.hr).padStart(2, '0');
-        const nextHh = String((r.hr + 1) % 24).padStart(2, '0');
-        const pct = Math.max(8, Math.round((r.total / maxTotal) * 100));
-        return `
-          <tr class="hover:bg-zinc-800/30 transition">
-            <td class="py-2.5 pr-4 font-mono text-zinc-200 font-medium">${hh}:00 – ${nextHh}:00</td>
-            <td class="py-2.5 px-3 text-emerald-400 font-semibold">${r.c1}</td>
-            <td class="py-2.5 px-3 text-sky-400 font-semibold">${r.c2}</td>
-            <td class="py-2.5 px-3 text-white font-bold">${r.total}</td>
-            <td class="py-2.5 pl-3">
-              <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
-                <div class="h-full bg-gradient-to-r from-emerald-500 to-sky-500 rounded-full" style="width: ${pct}%"></div>
-              </div>
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    function renderTriggers() {
-      const p1 = state.players[0];
-      const p2 = state.players[1];
+      // Per-Person Triggers (Smoke vs Resisted)
       const b1 = document.getElementById('btnTrigP1');
       const b2 = document.getElementById('btnTrigP2');
       const bAll = document.getElementById('btnTrigAll');
       b1.textContent = p1.name;
       b2.textContent = p2.name;
-
-      const activeCls = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-emerald-500/20 text-emerald-300';
-      const activeSky = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-sky-500/20 text-sky-300';
-      const activeWhite = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-zinc-800 text-white';
       const idleCls = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer text-zinc-400 hover:text-zinc-200';
+      b1.className = selectedTriggerFilter === 'p1' ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-emerald-500/20 text-emerald-300' : idleCls;
+      b2.className = selectedTriggerFilter === 'p2' ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-sky-500/20 text-sky-300' : idleCls;
+      bAll.className = selectedTriggerFilter === 'all' ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-zinc-800 text-white' : idleCls;
 
-      b1.className = selectedTriggerFilter === 'p1' ? activeCls : idleCls;
-      b2.className = selectedTriggerFilter === 'p2' ? activeSky : idleCls;
-      bAll.className = selectedTriggerFilter === 'all' ? activeWhite : idleCls;
+      const merged = {};
+      const addMap = (src, keyType) => {
+        Object.entries(src || {}).forEach(([k, v]) => {
+          if (!merged[k]) merged[k] = { smoke: 0, resist: 0 };
+          merged[k][keyType] += v;
+        });
+      };
+      if (selectedTriggerFilter === 'p1' || selectedTriggerFilter === 'all') {
+        addMap(derived.triggersSmoke.p1, 'smoke');
+        addMap(derived.triggersWillpower.p1, 'resist');
+      }
+      if (selectedTriggerFilter === 'p2' || selectedTriggerFilter === 'all') {
+        addMap(derived.triggersSmoke.p2, 'smoke');
+        addMap(derived.triggersWillpower.p2, 'resist');
+      }
 
-      const t1 = state.triggerCounts?.p1 || {};
-      const t2 = state.triggerCounts?.p2 || {};
-      let merged = {};
+      const trigEntries = Object.entries(merged)
+        .filter(([, obj]) => obj.smoke + obj.resist > 0)
+        .sort((a, b) => (b[1].smoke + b[1].resist) - (a[1].smoke + a[1].resist));
 
-      if (selectedTriggerFilter === 'p1') {
-        merged = { ...t1 };
-      } else if (selectedTriggerFilter === 'p2') {
-        merged = { ...t2 };
+      const trigBox = document.getElementById('triggersList');
+      if (trigEntries.length === 0) {
+        trigBox.innerHTML = `<p class="text-xs text-zinc-500 text-center py-8">Tetikleyiciler eklendikçe burada görünür.</p>`;
       } else {
-        Object.entries(t1).forEach(([k, v]) => { merged[k] = (merged[k] || 0) + v; });
-        Object.entries(t2).forEach(([k, v]) => { merged[k] = (merged[k] || 0) + v; });
+        const maxT = trigEntries[0][1].smoke + trigEntries[0][1].resist;
+        trigBox.innerHTML = trigEntries.slice(0, 7).map(([label, obj]) => {
+          const total = obj.smoke + obj.resist;
+          const pct = Math.max(10, Math.round((total / maxT) * 100));
+          return `
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-zinc-200 font-medium">${escapeHtml(label)}</span>
+                <span class="text-zinc-400 font-mono">${obj.smoke} içildi • <span class="text-violet-400">${obj.resist} pas</span></span>
+              </div>
+              <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                <div class="h-full bg-amber-500 rounded-full" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
       }
 
-      const entries = Object.entries(merged)
-        .filter(([, count]) => count > 0)
-        .sort((a, b) => b[1] - a[1]);
-
-      const container = document.getElementById('triggersList');
-      if (entries.length === 0) {
-        container.innerHTML = `<p class="text-xs text-zinc-500 text-center py-8">+1 Sigara eklerken seçilen tetikleyiciler burada listelenir.</p>`;
-        return;
-      }
-
-      const maxVal = entries[0][1];
-      container.innerHTML = entries.slice(0, 7).map(([label, count]) => {
-        const pct = Math.max(10, Math.round((count / maxVal) * 100));
-        return `
-          <div class="space-y-1">
-            <div class="flex items-center justify-between text-xs">
-              <span class="text-zinc-200 font-medium">${escapeHtml(label)}</span>
-              <span class="text-zinc-400 font-mono">${count}</span>
-            </div>
-            <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
-              <div class="h-full ${selectedTriggerFilter === 'p2' ? 'bg-sky-500' : 'bg-amber-500'} rounded-full" style="width: ${pct}%"></div>
-            </div>
-          </div>
-        `;
-      }).join('');
+      // Chart
+      document.getElementById('legendP1').textContent = p1.name;
+      document.getElementById('legendP2').textContent = p2.name;
+      renderChart(derived);
     }
 
-    function renderChart() {
+    function renderChart(derived) {
+      if (!derived) derived = computeDerived();
       const ctx = document.getElementById('weeklyChart').getContext('2d');
-      const p1 = state.players[0];
-      const p2 = state.players[1];
       const dates = getJourneyDates().slice(-14);
-      const labels = dates.map((dt) => (dt === state.activeDate ? 'Bugün' : formatShortDateTR(dt)));
-
-      const d1 = dates.map((dt) => (dt === state.activeDate ? p1.todayCount : (state.historyByDate?.[dt]?.p1 || 0)));
-      const d2 = dates.map((dt) => (dt === state.activeDate ? p2.todayCount : (state.historyByDate?.[dt]?.p2 || 0)));
+      const labels = dates.map((dt) => (dt === derived.todayTR ? 'Bugün' : formatShortDateTR(dt)));
+      const d1 = dates.map((dt) => derived.getCountForDate('p1', dt));
+      const d2 = dates.map((dt) => derived.getCountForDate('p2', dt));
 
       if (weeklyChartInstance) {
         weeklyChartInstance.data.labels = labels;
-        weeklyChartInstance.data.datasets[0].label = p1.name;
+        weeklyChartInstance.data.datasets[0].label = meta.players.p1.name;
         weeklyChartInstance.data.datasets[0].data = d1;
-        weeklyChartInstance.data.datasets[1].label = p2.name;
+        weeklyChartInstance.data.datasets[1].label = meta.players.p2.name;
         weeklyChartInstance.data.datasets[1].data = d2;
         weeklyChartInstance.update();
         return;
@@ -1315,8 +1429,8 @@
         data: {
           labels,
           datasets: [
-            { label: p1.name, data: d1, backgroundColor: 'rgba(16, 185, 129, 0.85)', borderRadius: 6, barPercentage: 0.68 },
-            { label: p2.name, data: d2, backgroundColor: 'rgba(56, 189, 248, 0.85)', borderRadius: 6, barPercentage: 0.68 }
+            { label: meta.players.p1.name, data: d1, backgroundColor: 'rgba(16, 185, 129, 0.85)', borderRadius: 6, barPercentage: 0.68 },
+            { label: meta.players.p2.name, data: d2, backgroundColor: 'rgba(56, 189, 248, 0.85)', borderRadius: 6, barPercentage: 0.68 }
           ]
         },
         options: {
@@ -1325,11 +1439,8 @@
           plugins: {
             legend: { display: false },
             tooltip: {
-              backgroundColor: '#18181b',
-              borderColor: '#3f3f46',
-              borderWidth: 1,
-              titleColor: '#f4f4f5',
-              bodyColor: '#d4d4d8',
+              backgroundColor: '#18181b', borderColor: '#3f3f46', borderWidth: 1,
+              titleColor: '#f4f4f5', bodyColor: '#d4d4d8',
               callbacks: { label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y} sigara` }
             }
           },
@@ -1342,17 +1453,32 @@
     }
 
     function renderAll() {
-      renderKPIs();
-      renderPlayers();
-      renderRecoveryTimeline();
-      renderFeed();
-      renderPeakHoursTable();
-      renderTriggers();
-      renderChart();
+      const derived = computeDerived();
+      renderPlayers(derived);
+      renderDetails(derived);
       if (window.lucide) window.lucide.createIcons();
     }
 
-    // Tab Navigation
+    function switchTab(tab) {
+      activeTab = tab;
+      const vHome = document.getElementById('viewHome');
+      const vDetails = document.getElementById('viewDetails');
+      const tHome = document.getElementById('tabHome');
+      const tDetails = document.getElementById('tabDetails');
+      if (tab === 'home') {
+        vHome.classList.remove('hidden');
+        vDetails.classList.add('hidden');
+        tHome.className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer bg-white text-zinc-950 shadow-xs';
+        tDetails.className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer text-zinc-400 hover:text-zinc-200';
+      } else {
+        vHome.classList.add('hidden');
+        vDetails.classList.remove('hidden');
+        tDetails.className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer bg-white text-zinc-950 shadow-xs';
+        tHome.className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer text-zinc-400 hover:text-zinc-200';
+        renderChart();
+      }
+    }
+
     document.getElementById('tabHome').addEventListener('click', () => switchTab('home'));
     document.getElementById('tabDetails').addEventListener('click', () => switchTab('details'));
     document.getElementById('btnGoDetails').addEventListener('click', () => {
@@ -1360,11 +1486,21 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
-    // Trigger Modal Logic
-    function openTriggerModal(playerId) {
-      pendingTriggerPlayerId = playerId;
-      const player = state.players.find((p) => p.id === playerId);
-      document.getElementById('triggerModalSubtitle').textContent = `${player ? player.name : ''} için tetikleyici sebebi seç`;
+    document.getElementById('btnSwitchIdentity').addEventListener('click', () => {
+      myIdentity = myIdentity === 'p1' ? 'p2' : 'p1';
+      try { localStorage.setItem(IDENTITY_STORAGE_KEY, myIdentity); } catch (e) {}
+      updateSyncUI();
+      renderAll();
+      showToast(`Aktif profil: ${meta.players[myIdentity].name}`, 'emerald');
+    });
+
+    // Trigger Modal (Smoke or Willpower)
+    function openTriggerModal(playerId, mode) {
+      pendingModalPlayerId = playerId;
+      pendingModalMode = mode;
+      const pName = meta.players[playerId]?.name || '';
+      document.getElementById('triggerModalTitle').textContent = mode === 'smoke' ? 'Neden Sigara İçildi?' : 'Hangi Kriz Atlatıldı?';
+      document.getElementById('triggerModalSubtitle').textContent = `${pName} için tetikleyici seç`;
       document.getElementById('triggerOptionsGrid').innerHTML = TRIGGER_OPTIONS.map((t) => `
         <button type="button" data-trigger="${escapeHtml(t)}" class="px-3 py-2.5 rounded-xl text-xs font-medium bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 text-left transition cursor-pointer">
           ${escapeHtml(t)}
@@ -1375,159 +1511,94 @@
     }
 
     function closeTriggerModal() {
-      pendingTriggerPlayerId = null;
+      pendingModalPlayerId = null;
+      pendingModalMode = null;
       document.getElementById('triggerModal').classList.add('hidden');
       document.getElementById('triggerModal').classList.remove('flex');
     }
 
-    function commitSmokeWithTrigger(reason) {
-      const player = state.players.find((p) => p.id === pendingTriggerPlayerId);
-      if (!player) return;
-      rolloverIfNewIstanbulDay(false);
-
+    function commitModalEvent(reason) {
+      if (!pendingModalPlayerId || !pendingModalMode) return;
+      const pid = pendingModalPlayerId;
+      const mode = pendingModalMode;
       const now = Date.now();
-      const istanbulHour = getIstanbulTimeParts(new Date(now)).hour;
+      const todayTR = getIstanbulDateStr(new Date(now));
+      const hourTR = getIstanbulTimeParts(new Date(now)).hour;
+      const pName = meta.players[pid]?.name || '';
 
-      player.todayCount += 1;
-      player.lastSmokeAt = now;
-      if (!Array.isArray(player.loggedEvents)) player.loggedEvents = [];
-      player.loggedEvents.push({ hour: istanbulHour, trigger: reason || null });
-
-      if (!state.hourlyCounts) state.hourlyCounts = { p1: empty24Hours(), p2: empty24Hours() };
-      state.hourlyCounts[player.id][istanbulHour] = (state.hourlyCounts[player.id][istanbulHour] || 0) + 1;
-
-      if (reason) {
-        if (!state.triggerCounts) state.triggerCounts = { p1: {}, p2: {} };
-        if (!state.triggerCounts[player.id]) state.triggerCounts[player.id] = {};
-        state.triggerCounts[player.id][reason] = (state.triggerCounts[player.id][reason] || 0) + 1;
-      }
-
-      const reasonSuffix = reason ? ` • ${reason}` : '';
-      state.feed.unshift({
-        id: now,
-        playerId: player.id,
-        type: 'smoke',
-        text: `${player.name} 1 sigara kaydetti${reasonSuffix} (${player.todayCount}/${player.dailyTarget})`,
-        time: now
-      });
-
-      if (player.todayCount > player.dailyTarget) {
-        showToast(`${player.name} günlük hakkını aştı!`, 'rose');
+      if (mode === 'smoke') {
+        pushEvent({ type: 'smoke', playerId: pid, date: todayTR, hour: hourTR, trigger: reason || null, ts: now });
+        showToast(`${pName} için +1 sigara kaydedildi.`, pid === 'p1' ? 'emerald' : 'sky');
       } else {
-        showToast(`${player.name} için +1 kaydedildi.`, player.color);
+        const derived = computeDerived();
+        const lastTs = derived.stats[pid].lastSmokeAt;
+        const cleanMinutes = lastTs ? Math.max(0, Math.floor((now - lastTs) / 60000)) : 0;
+        pushEvent({ type: 'willpower', playerId: pid, date: todayTR, hour: hourTR, trigger: reason || null, cleanMinutes, ts: now });
+        showToast(`${pName} +1 İrade Puanı kazandı!`, 'violet');
+        if (window.confetti) window.confetti({ particleCount: 40, spread: 55, origin: { y: 0.7 } });
       }
 
       closeTriggerModal();
-      saveState();
       renderAll();
     }
 
     document.getElementById('triggerOptionsGrid').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-trigger]');
       if (!btn) return;
-      commitSmokeWithTrigger(btn.dataset.trigger);
+      commitModalEvent(btn.dataset.trigger);
     });
-    document.getElementById('btnTriggerSkip').addEventListener('click', () => commitSmokeWithTrigger(null));
+    document.getElementById('btnTriggerSkip').addEventListener('click', () => commitModalEvent(null));
     document.getElementById('btnCloseTrigger').addEventListener('click', closeTriggerModal);
 
-    // Player Actions
+    // Player Card Actions
     document.getElementById('playersGrid').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-action]');
       if (!btn) return;
       const action = btn.dataset.action;
-      const id = btn.dataset.id;
-      const player = state.players.find((p) => p.id === id);
-      if (!player) return;
-
-      rolloverIfNewIstanbulDay(false);
-      const now = Date.now();
-
+      const pid = btn.dataset.id;
       if (action === 'add') {
-        openTriggerModal(player.id);
-        return;
-      } else if (action === 'undo') {
-        if (player.todayCount > 0) {
-          player.todayCount -= 1;
-          if (Array.isArray(player.loggedEvents) && player.loggedEvents.length > 0) {
-            const lastEv = player.loggedEvents.pop();
-            if (lastEv && Number.isFinite(lastEv.hour) && state.hourlyCounts?.[player.id]?.[lastEv.hour] > 0) {
-              state.hourlyCounts[player.id][lastEv.hour] -= 1;
-            }
-            if (lastEv && lastEv.trigger && state.triggerCounts?.[player.id]?.[lastEv.trigger] > 0) {
-              state.triggerCounts[player.id][lastEv.trigger] -= 1;
-            }
-          }
-          state.feed.unshift({
-            id: now,
-            playerId: player.id,
-            type: 'smoke',
-            text: `${player.name} son kaydı geri aldı (${player.todayCount}/${player.dailyTarget})`,
-            time: now
-          });
-          showToast(`${player.name} için 1 sigara geri alındı.`, 'amber');
-        }
+        openTriggerModal(pid, 'smoke');
       } else if (action === 'willpower') {
-        player.willpower = (player.willpower || 0) + 1;
-        state.feed.unshift({
-          id: now,
-          playerId: player.id,
-          type: 'willpower',
-          text: `${player.name} bir krizi pas geçti! (+1 İrade Puanı)`,
-          time: now
-        });
-        showToast(`${player.name} +1 İrade Puanı kazandı!`, 'violet');
-        if (window.confetti) window.confetti({ particleCount: 40, spread: 55, origin: { y: 0.7 } });
+        openTriggerModal(pid, 'willpower');
+      } else if (action === 'undo') {
+        const derived = computeDerived();
+        const keyToRemove = derived.stats[pid].lastSmokeKeyToday;
+        if (keyToRemove) {
+          removeEventByKey(keyToRemove);
+          renderAll();
+          showToast(`${meta.players[pid].name} için son sigara kaydı geri alındı.`, 'amber');
+        }
       }
-
-      saveState();
-      renderAll();
     });
 
-    // Recovery & Trigger Filter Tabs
-    document.getElementById('btnRecP1').addEventListener('click', () => {
-      selectedRecoveryPlayerId = 'p1';
-      renderRecoveryTimeline();
-    });
-    document.getElementById('btnRecP2').addEventListener('click', () => {
-      selectedRecoveryPlayerId = 'p2';
-      renderRecoveryTimeline();
-    });
-    document.getElementById('btnTrigP1').addEventListener('click', () => {
-      selectedTriggerFilter = 'p1';
-      renderTriggers();
-    });
-    document.getElementById('btnTrigP2').addEventListener('click', () => {
-      selectedTriggerFilter = 'p2';
-      renderTriggers();
-    });
-    document.getElementById('btnTrigAll').addEventListener('click', () => {
-      selectedTriggerFilter = 'all';
-      renderTriggers();
-    });
+    // Sub-tabs
+    document.getElementById('btnRecP1').addEventListener('click', () => { selectedRecoveryPlayerId = 'p1'; renderAll(); });
+    document.getElementById('btnRecP2').addEventListener('click', () => { selectedRecoveryPlayerId = 'p2'; renderAll(); });
+    document.getElementById('btnTrigP1').addEventListener('click', () => { selectedTriggerFilter = 'p1'; renderAll(); });
+    document.getElementById('btnTrigP2').addEventListener('click', () => { selectedTriggerFilter = 'p2'; renderAll(); });
+    document.getElementById('btnTrigAll').addEventListener('click', () => { selectedTriggerFilter = 'all'; renderAll(); });
 
-    // Past History Modal
+    // Past History Edit Modal
     function openHistoryModal() {
-      const p1 = state.players[0];
-      const p2 = state.players[1];
-      const dates = getJourneyDates().filter((dt) => dt !== state.activeDate).reverse();
+      const derived = computeDerived();
+      const dates = getJourneyDates().filter((dt) => dt !== derived.todayTR).reverse();
       const container = document.getElementById('historyRowsContainer');
-
       if (dates.length === 0) {
-        container.innerHTML = `<p class="text-xs text-zinc-400 text-center py-6">Henüz geçmiş gün kaydı bulunmuyor.</p>`;
+        container.innerHTML = `<p class="text-xs text-zinc-400 text-center py-6">Henüz geçmiş gün bulunmuyor.</p>`;
       } else {
         container.innerHTML = dates.map((dt) => {
-          const val1 = state.historyByDate?.[dt]?.p1 ?? 0;
-          const val2 = state.historyByDate?.[dt]?.p2 ?? 0;
+          const val1 = derived.getCountForDate('p1', dt);
+          const val2 = derived.getCountForDate('p2', dt);
           return `
             <div class="p-3 rounded-xl bg-zinc-950/70 border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <span class="text-xs font-semibold text-zinc-200 font-mono">${formatShortDateTR(dt)} (${dt})</span>
               <div class="flex items-center gap-3">
                 <label class="flex items-center gap-1.5 text-xs text-emerald-400">
-                  <span>${escapeHtml(p1.name)}:</span>
+                  <span>${escapeHtml(meta.players.p1.name)}:</span>
                   <input type="number" min="0" max="80" data-hist-date="${dt}" data-hist-player="p1" value="${val1}" class="w-16 px-2 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-white text-xs text-center focus:outline-none focus:ring-2 focus:ring-emerald-500" />
                 </label>
                 <label class="flex items-center gap-1.5 text-xs text-sky-400">
-                  <span>${escapeHtml(p2.name)}:</span>
+                  <span>${escapeHtml(meta.players.p2.name)}:</span>
                   <input type="number" min="0" max="80" data-hist-date="${dt}" data-hist-player="p2" value="${val2}" class="w-16 px-2 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-white text-xs text-center focus:outline-none focus:ring-2 focus:ring-sky-500" />
                 </label>
               </div>
@@ -1538,36 +1609,28 @@
       document.getElementById('historyModal').classList.remove('hidden');
       document.getElementById('historyModal').classList.add('flex');
     }
-
     function closeHistoryModal() {
       document.getElementById('historyModal').classList.add('hidden');
       document.getElementById('historyModal').classList.remove('flex');
     }
-
     document.getElementById('btnEditHistory').addEventListener('click', openHistoryModal);
     document.getElementById('btnCloseHistory').addEventListener('click', closeHistoryModal);
     document.getElementById('btnCancelHistory').addEventListener('click', closeHistoryModal);
     document.getElementById('btnSaveHistory').addEventListener('click', () => {
+      const derived = computeDerived();
       const inputs = document.querySelectorAll('#historyRowsContainer input[data-hist-date]');
-      if (!state.historyByDate) state.historyByDate = {};
+      const now = Date.now();
       inputs.forEach((inp) => {
         const dt = inp.dataset.histDate;
-        const pl = inp.dataset.histPlayer;
-        const val = Math.max(0, parseInt(inp.value, 10) || 0);
-        if (!state.historyByDate[dt]) state.historyByDate[dt] = { p1: 0, p2: 0 };
-        state.historyByDate[dt][pl] = val;
+        const pid = inp.dataset.histPlayer;
+        const newVal = Math.max(0, parseInt(inp.value, 10) || 0);
+        if (newVal !== derived.getCountForDate(pid, dt)) {
+          pushEvent({ type: 'override', playerId: pid, date: dt, count: newVal, ts: now });
+        }
       });
-      saveState();
       renderAll();
       closeHistoryModal();
-      showToast('Geçmiş gün verileri güncellendi.', 'emerald');
-    });
-
-    document.getElementById('btnClearFeed').addEventListener('click', () => {
-      state.feed = [];
-      saveState();
-      renderFeed();
-      showToast('Akış temizlendi.', 'sky');
+      showToast('Geçmiş gün verileri kaydedildi.', 'emerald');
     });
 
     // Breathing Modal
@@ -1578,7 +1641,6 @@
       { label: 'Tut', seconds: 7, scale: 'scale-125', bg: 'bg-emerald-500/20 border-emerald-400' },
       { label: 'Yavaşça Ver', seconds: 8, scale: 'scale-95', bg: 'bg-indigo-500/20 border-indigo-400' }
     ];
-
     function stopBreath() {
       if (breathInterval) { clearInterval(breathInterval); breathInterval = null; }
       breathRunning = false;
@@ -1634,10 +1696,7 @@
     document.getElementById('btnCloseRoom').addEventListener('click', closeRoomModal);
     document.getElementById('btnCancelRoom').addEventListener('click', closeRoomModal);
     document.getElementById('btnGenerateRoom').addEventListener('click', () => {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let code = '';
-      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
-      document.getElementById('inputRoomCode').value = code;
+      document.getElementById('inputRoomCode').value = randomRoomCode();
     });
     document.getElementById('btnCopyRoom').addEventListener('click', () => {
       const val = document.getElementById('inputRoomCode').value.trim().toUpperCase() || currentRoomCode;
@@ -1654,8 +1713,8 @@
       ta.remove();
     }
     document.getElementById('btnSaveRoom').addEventListener('click', () => {
-      const newCode = (document.getElementById('inputRoomCode').value.trim() || 'NEFES1').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-      currentRoomCode = newCode || 'NEFES1';
+      const newCode = (document.getElementById('inputRoomCode').value.trim() || randomRoomCode()).toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+      currentRoomCode = newCode;
       try { localStorage.setItem(ROOM_STORAGE_KEY, currentRoomCode); } catch (e) {}
       const rawJson = document.getElementById('inputFirebaseJson').value.trim();
       if (rawJson) {
@@ -1665,10 +1724,9 @@
           localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(parsed));
         } catch (e) { showToast('Geçersiz JSON formatı.', 'rose'); return; }
       }
-      isInitialRemoteLoad = true;
       connectToRoom();
       closeRoomModal();
-      showToast(`Oda güncellendi: ${currentRoomCode}`, 'emerald');
+      showToast(`Oda bağlandı: ${currentRoomCode}`, 'emerald');
     });
 
     // Notification Modal
@@ -1711,7 +1769,7 @@
       if ('Notification' in window) {
         Notification.requestPermission().then(() => {
           updateNotifPermText();
-          if (Notification.permission === 'granted') sendAppNotification('Nefes Bildirimleri Aktif', 'Artık kayıt ve saat başı uyarıları alacaksınız.', 'emerald');
+          if (Notification.permission === 'granted') sendAppNotification('Nefes Bildirimleri Aktif', 'Artık yalnızca arkadaşının kayıtlarında ve saat başlarında uyarı alacaksın.', 'emerald');
         }).catch(() => {});
       }
     });
@@ -1726,10 +1784,10 @@
       showToast('Bildirim tercihleri kaydedildi.', 'emerald');
     });
 
-    // Settings Modal
+    // Settings Modal + JSON Export / Import + Personal Reset
     function openSettingsModal() {
-      const p1 = state.players[0];
-      const p2 = state.players[1];
+      const p1 = meta.players.p1;
+      const p2 = meta.players.p2;
       document.getElementById('inputP1Name').value = p1.name;
       document.getElementById('inputP1Target').value = p1.dailyTarget;
       document.getElementById('inputP1Baseline').value = p1.baselineDaily;
@@ -1742,7 +1800,9 @@
       document.getElementById('inputP2RewardTitle').value = p2.rewardTitle || 'Kişisel Ödül';
       document.getElementById('inputP2RewardGoal').value = p2.rewardGoal || 1000;
 
-      document.getElementById('inputStickPrice').value = state.stickPrice;
+      document.getElementById('inputStickPrice').value = meta.config.stickPrice;
+      document.getElementById('inputTaperDays').value = meta.config.taperEveryDays || 0;
+      document.getElementById('inputQuitDate').value = meta.config.quitDate || '2026-12-31';
       document.getElementById('settingsModal').classList.remove('hidden');
       document.getElementById('settingsModal').classList.add('flex');
     }
@@ -1755,26 +1815,78 @@
     document.getElementById('btnCancelSettings').addEventListener('click', closeSettingsModal);
     document.getElementById('settingsForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      state.players[0].name = document.getElementById('inputP1Name').value.trim() || 'Sen';
-      state.players[0].dailyTarget = Math.max(0, parseInt(document.getElementById('inputP1Target').value, 10) || 15);
-      state.players[0].baselineDaily = Math.max(1, parseInt(document.getElementById('inputP1Baseline').value, 10) || 20);
-      state.players[0].rewardTitle = document.getElementById('inputP1RewardTitle').value.trim() || 'Kişisel Ödül';
-      state.players[0].rewardGoal = Math.max(10, parseInt(document.getElementById('inputP1RewardGoal').value, 10) || 1000);
-
-      state.players[1].name = document.getElementById('inputP2Name').value.trim() || 'Arkadaşın';
-      state.players[1].dailyTarget = Math.max(0, parseInt(document.getElementById('inputP2Target').value, 10) || 15);
-      state.players[1].baselineDaily = Math.max(1, parseInt(document.getElementById('inputP2Baseline').value, 10) || 20);
-      state.players[1].rewardTitle = document.getElementById('inputP2RewardTitle').value.trim() || 'Kişisel Ödül';
-      state.players[1].rewardGoal = Math.max(10, parseInt(document.getElementById('inputP2RewardGoal').value, 10) || 1000);
-
-      state.stickPrice = Math.max(0.5, parseFloat(document.getElementById('inputStickPrice').value) || 4);
-      saveState();
+      meta.players.p1 = {
+        ...meta.players.p1,
+        name: document.getElementById('inputP1Name').value.trim() || 'Sen',
+        dailyTarget: Math.max(0, parseInt(document.getElementById('inputP1Target').value, 10) || 15),
+        baselineDaily: Math.max(1, parseInt(document.getElementById('inputP1Baseline').value, 10) || 20),
+        rewardTitle: document.getElementById('inputP1RewardTitle').value.trim() || 'Kişisel Ödül',
+        rewardGoal: Math.max(10, parseInt(document.getElementById('inputP1RewardGoal').value, 10) || 1000)
+      };
+      meta.players.p2 = {
+        ...meta.players.p2,
+        name: document.getElementById('inputP2Name').value.trim() || 'Arkadaşın',
+        dailyTarget: Math.max(0, parseInt(document.getElementById('inputP2Target').value, 10) || 15),
+        baselineDaily: Math.max(1, parseInt(document.getElementById('inputP2Baseline').value, 10) || 20),
+        rewardTitle: document.getElementById('inputP2RewardTitle').value.trim() || 'Kişisel Ödül',
+        rewardGoal: Math.max(10, parseInt(document.getElementById('inputP2RewardGoal').value, 10) || 1000)
+      };
+      meta.config = {
+        stickPrice: Math.max(0.5, parseFloat(document.getElementById('inputStickPrice').value) || 4),
+        taperEveryDays: Math.max(0, parseInt(document.getElementById('inputTaperDays').value, 10) || 0),
+        quitDate: document.getElementById('inputQuitDate').value || '2026-12-31'
+      };
+      saveLocalCache();
+      if (metaRef) metaRef.set(meta).catch(() => {});
+      updateSyncUI();
       renderAll();
       closeSettingsModal();
       showToast('Ayarlar güncellendi.', 'emerald');
     });
 
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      const payload = JSON.stringify({ meta, events: eventsMap, exportedAt: new Date().toISOString() }, null, 2);
+      const blob = new Blob([payload], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `nefes-yedek-${getIstanbulDateStr()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('JSON yedeği indirildi.', 'emerald');
+    });
+
+    document.getElementById('inputImportJson').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed && parsed.events && parsed.meta) {
+            eventsMap = parsed.events;
+            meta = parsed.meta;
+            saveLocalCache();
+            if (eventsRef) eventsRef.set(eventsMap).catch(() => {});
+            if (metaRef) metaRef.set(meta).catch(() => {});
+            updateSyncUI();
+            renderAll();
+            showToast('JSON yedeği başarıyla geri yüklendi.', 'emerald');
+          } else {
+            showToast('Geçersiz yedek dosyası.', 'rose');
+          }
+        } catch (err) {
+          showToast('JSON okunamadı.', 'rose');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
     document.getElementById('btnResetConfirmOpen').addEventListener('click', () => {
+      document.getElementById('resetConfirmDesc').textContent = `Yalnızca "${meta.players[myIdentity].name}" profiline ait kayıtlar silinecek; diğer kişinin verilerine dokunulmayacak.`;
       document.getElementById('resetConfirmModal').classList.remove('hidden');
       document.getElementById('resetConfirmModal').classList.add('flex');
     });
@@ -1783,39 +1895,43 @@
       document.getElementById('resetConfirmModal').classList.remove('flex');
     });
     document.getElementById('btnResetExecute').addEventListener('click', () => {
-      state = createDefaultState();
-      saveState();
+      Object.entries(eventsMap).forEach(([k, ev]) => {
+        if (ev && ev.playerId === myIdentity) {
+          removeEventByKey(k);
+        }
+      });
       renderAll();
       document.getElementById('resetConfirmModal').classList.add('hidden');
       document.getElementById('resetConfirmModal').classList.remove('flex');
       closeSettingsModal();
-      showToast('Veriler 4 Aralık başlangıcına sıfırlandı.', 'sky');
+      showToast(`${meta.players[myIdentity].name} kayıtları sıfırlandı.`, 'sky');
     });
 
-    // Hourly Reminder + Midnight TSİ Rollover Check
+    // Timers: Midnight TSİ automatic refresh + Motivating Hourly Reminder (12:00 - 00:00)
     function checkTimers() {
-      const rolled = rolloverIfNewIstanbulDay(true);
-      if (rolled) {
+      const now = new Date();
+      const todayTR = getIstanbulDateStr(now);
+      if (todayTR !== lastKnownDateTR) {
+        lastKnownDateTR = todayTR;
         renderAll();
-        sendAppNotification('Yeni Gün Başladı (TSİ 00:00)', 'İkinize de günlük 15 sigara hakkı tanımlandı!', 'emerald');
+        const myTgt = getEffectiveTargetForDate(myIdentity, todayTR);
+        sendAppNotification('Yeni Gün Başladı (TSİ 00:00)', `Bugünkü günlük hakkın: ${myTgt} dal.`, 'emerald');
       }
       if (!notifPrefs.hourly) return;
-      const now = new Date();
       const { hour: h, minute: m } = getIstanbulTimeParts(now);
       const inWindow = (h >= 12 && h <= 23) || h === 0;
       if (inWindow && m === 0) {
-        const key = `${getIstanbulDateStr(now)}-${h}`;
+        const key = `${todayTR}-${h}`;
         if (lastHourlyNotifKey !== key) {
           lastHourlyNotifKey = key;
           const hh = String(h).padStart(2, '0');
-          sendAppNotification(`Saat ${hh}:00 — Sigara Zamanı`, 'İstersen 1 sigara içebilir ya da pas geçip +1 İrade Puanı kazanabilirsin!', 'emerald');
+          sendAppNotification(`Saat ${hh}:00`, 'Bu saati sigarasız atlayabilir misin? Pas geçersen +1 İrade Puanı seni bekliyor!', 'emerald');
         }
       }
     }
     setInterval(checkTimers, 15000);
 
     // Init
-    rolloverIfNewIstanbulDay(false);
     document.getElementById('todayDateLabel').textContent = new Date().toLocaleDateString('tr-TR', {
       timeZone: 'Europe/Istanbul',
       day: 'numeric',
@@ -1826,10 +1942,7 @@
     renderAll();
     connectToRoom();
     setInterval(() => {
-      renderKPIs();
-      renderPlayers();
-      renderRecoveryTimeline();
-      if (window.lucide) window.lucide.createIcons();
+      renderAll();
     }, 30000);
   </script>
 </body>
